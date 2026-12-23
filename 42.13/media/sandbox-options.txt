@@ -79,3 +79,13 @@ option BanditsWeekOneMP.EventArson = {
     type = boolean, default = true,
     page = BanditsWeekOneMP, translation = BanditsWeekOneMP.EventArson,
 }
+
+option BanditsWeekOneMP.StartRide = {
+    type = boolean, default = true,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.StartRide,
+}
+
+option BanditsWeekOneMP.StartPartner = {
+    type = boolean, default = true,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.StartPartner,
+}

@@ -1,6 +1,8 @@
 {
     "Sandbox_BanditsWeekOneMP": "Week One Multiplayer",
     "Sandbox_BanditsWeekOneMP.StreetsPopMultiplier": "People on the streets",
+    "Sandbox_BanditsWeekOneMP.StartRide": "Players start with a car",
+    "Sandbox_BanditsWeekOneMP.StartPartner": "Players start with a partner",
     "Sandbox_BanditsWeekOneMP.InhabitantsPopMultiplier": "People in buildings",
     "Sandbox_BanditsWeekOneMP.EmergencyServices": "Police, medics and firefighters respond",
     "Sandbox_BanditsWeekOneMP.SurvivorsPopMultiplier": "Survivors after the outbreak",

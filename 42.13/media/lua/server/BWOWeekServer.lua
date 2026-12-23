@@ -76,7 +76,7 @@ end
 
 -- event groups leave after a while, but never while a player can see them; residents stay
 -- hours each program lives for
-BWOWeekServer.lifetime = {Party = 4, Entertainer = 8, Protester = 8, Patrol = 10, Police = 12, RiotPolice = 8, Shahid = 3, Bandit = 12, Walker = 12, Runner = 12, Inhabitant = 24, Active = 12, Medic = 3, Fireman = 3, Survivor = 24}
+BWOWeekServer.lifetime = {Party = 4, Entertainer = 8, Protester = 8, Patrol = 10, Police = 12, RiotPolice = 8, Shahid = 3, Bandit = 12, Walker = 12, Runner = 12, Postal = 12, Gardener = 12, Janitor = 12, Vandal = 12, Inhabitant = 24, Active = 12, Medic = 3, Fireman = 3, Survivor = 24}
 
 BWOWeekServer.Cleanup = function()
     local now = getGameTime():getWorldAgeHours()
@@ -193,6 +193,7 @@ BWOWeekServer.Minute = function()
     BWOInhabitants.Update(wa)
     BWOEmergency.Minute()
     BWOSurvivors.Update(wa)
+    BWOStoryServer.Minute()
     if getGameTime():getMinutes() % 10 == 0 then BWOWeekServer.Cleanup() end
 end
 

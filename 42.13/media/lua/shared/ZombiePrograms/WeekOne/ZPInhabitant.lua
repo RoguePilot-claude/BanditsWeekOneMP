@@ -1,4 +1,5 @@
 require "BWOIntrusion"
+require "BWOJobs"
 ZombiePrograms = ZombiePrograms or {}
 
 -- People inside shops, restaurants, offices and homes; adapted from the solo mod.
@@ -6,6 +7,7 @@ ZombiePrograms = ZombiePrograms or {}
 ZombiePrograms.Inhabitant = {}
 
 local lightTried, lightWalks = {}, {}
+local boardAgain, boardWalks = {}, {}
 
 ZombiePrograms.Inhabitant.Prepare = function(bandit)
     Bandit.ForceStationary(bandit, false)
@@ -67,6 +69,26 @@ ZombiePrograms.Inhabitant.Main = function(bandit)
         end
 
         local def = room:getRoomDef()
+
+        -- from day 4 people board up the windows and doors of their homes
+        if def and (BWOGMD.Get().general.wa or 0) > BWOWeek.BARRICADE and (boardAgain[id] or 0) < getTimestamp()
+            and BWORooms.IsResidential(room:getBuilding()) and not BWOWeek.InHouse("parties", bandit:getX(), bandit:getY()) then
+            local object = BWOObjects.FindBarricadable(bandit, def)
+            local stand = object and object:getSquare()
+            if stand and stand:isOutside() then stand = object:getOppositeSquare() end
+            boardWalks[id] = (boardWalks[id] or 0) + 1
+            if stand and boardWalks[id] <= 10 then
+                local dist = BanditUtils.DistTo(bandit:getX(), bandit:getY(), stand:getX() + 0.5, stand:getY() + 0.5)
+                if dist > 0.7 then return go({BanditUtils.GetMoveTask(0, stand:getX(), stand:getY(), stand:getZ(), "Walk", dist, false)}) end
+                boardWalks[id] = 0
+                boardAgain[id] = getTimestamp() + 5 + ZombRand(20)
+                return go({{action = "Equip", itemPrimary = "Base.Hammer"},
+                    {action = "WorldJob", job = "Barricade", anim = "Hammer", sound = "Hammering", time = 500, x = object:getX(), y = object:getY(), z = object:getZ()}})
+            end
+            boardWalks[id] = 0
+            boardAgain[id] = getTimestamp() + (stand and 120 or 60)
+        end
+
         local program = BWORoomPrograms[room:getName()]
         if def and program then
             local tasks = program(bandit, def)

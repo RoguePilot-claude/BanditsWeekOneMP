@@ -1,4 +1,5 @@
 require "BWOWeek"
+require "BWOStories"
 require "BWORoomsWeek"
 
 -- People at home or in a back room do not like strangers: first a warning, then some of them attack.
@@ -24,7 +25,8 @@ local function intruder(bandit)
         if player and not BanditPlayer.IsGhost(player) and player:getSquare() and player:getSquare():getBuilding() == building then
             local room = player:getSquare():getRoom()
             local safehouse = SafeHouse.getSafeHouse(player:getSquare())
-            if room and BWOIntrusion.IsPrivate(room) and not (safehouse and safehouse:playerAllowed(player))
+            local px, py = player:getX(), player:getY()
+            if room and BWOIntrusion.IsPrivate(room) and not BWOWeek.InHouse("homes", px, py) and not BWOWeek.InHouse("parties", px, py) and not (safehouse and safehouse:playerAllowed(player))
                 and BanditUtils.DistTo(bandit:getX(), bandit:getY(), player:getX(), player:getY()) < 20 and bandit:CanSee(player) then
                 return player
             end

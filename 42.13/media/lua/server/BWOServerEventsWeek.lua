@@ -1,6 +1,7 @@
 require "BWOUtils"
 require "BWOWeek"
 require "BWOServerEvents"
+require "BWOHomes"
 
 -- Events of the full week that the multiplayer mod did not have, ported from the
 -- solo mod. Same rules as BWOServerEvents.lua: the server decides, then tells
@@ -46,6 +47,11 @@ BWOServerEvents.WeatherStorm = function(params)
     getClimateManager():triggerCustomWeatherStage(WeatherPeriod.STAGE_STORM, params.len or 1440)
 end
 
+-- a helicopter of the game itself
+BWOServerEvents.GetHelicopter = function(params)
+    testHelicopter()
+end
+
 BWOServerEvents.Start = function(params)
     BWOServerEvents.SetHydroPower({on = true})
 end
@@ -62,6 +68,11 @@ BWOServerEvents.BuildingHome = function(params)
             if not done[key] then
                 done[key] = true
                 BanditServer.Commands.BaseUpdate(players[i], {x = def:getX(), y = def:getY(), x2 = def:getX2(), y2 = def:getY2()})
+                if BWORooms.IsResidential(building) then BWOHomes.Register("homes", def) end
+                if params.party then
+                    local mx, my = BWOHomes.Party(players[i], def, 12)
+                    if mx then sendAll("WorldSound", {cx = mx, cy = my, cz = 0, sound = "JukeboxParty" .. (1 + ZombRand(5)), volume = 1}) end
+                end
             end
         end
     end
@@ -135,32 +146,8 @@ BWOServerEvents.BuildingParty = function(params)
         if #list == 0 then return end
         local bdef = BanditUtils.Choice(list)
 
-        -- the party is in the biggest ground floor room
-        local best, bestSize
-        local defs = bdef:getRooms()
-        for i = 0, defs:size() - 1 do
-            local def = defs:get(i)
-            local size = (def:getX2() - def:getX()) * (def:getY2() - def:getY())
-            if def:getZ() == 0 and (not best or size > bestSize) then best, bestSize = def, size end
-        end
-        if not best then return end
-
-        local points = {}
-        for _ = 1, intensity do
-            local square = best:getFreeSquare()
-            if square then table.insert(points, {x = square:getX(), y = square:getY(), z = square:getZ()}) end
-        end
-        if #points == 0 then return end
-        BanditServer.Spawner.Clan(player, {cid = Bandit.clanMap.Party, program = "Party", hostile = false, hostileP = false,
-            spawnPoints = points, size = #points})
-
-        local square = best:getFreeSquare()
-        if square then
-            square:AddWorldInventoryItem("Base.PizzaWhole", 0.6, 0.6, 0)
-            for _ = 1, 6 do square:AddWorldInventoryItem("Base.BeerBottle", ZombRandFloat(0.1, 0.9), ZombRandFloat(0.1, 0.9), 0) end
-        end
-
-        local mx, my = (best:getX() + best:getX2()) / 2, (best:getY() + best:getY2()) / 2
+        local mx, my = BWOHomes.Party(player, bdef, intensity)
+        if not mx then return end
         sendAll("WorldSound", {cx = mx, cy = my, cz = 0, sound = "JukeboxParty" .. (1 + ZombRand(5)), volume = 1})
         marker("media/ui/concert.png", "Party", mx, my, PINK)
     end)
@@ -184,6 +171,7 @@ end
 -- params: pid, x, y, cnt
 BWOServerEvents.HordeBatch = function(params)
     if not params.x or not params.y then return end
+    if getCell():getZombieList():size() > 700 then return end -- more than this only slows the server down
     local player = BWOUtils.GetPlayerById(params.pid)
     local outfits = {"Generic01", "Generic02", "Generic03", "Generic04", "Generic05", "Classy", "Student", "Student", "Teacher", "Police", "Young", "Tourist"}
     for _ = 1, params.cnt or 10 do

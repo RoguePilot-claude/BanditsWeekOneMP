@@ -5,7 +5,7 @@ require "BWOWeek"
 -- here the server does it, so that everybody sees the same people.
 BWOStreets = BWOStreets or {}
 
-local PROGRAMS = {Walker = true, Runner = true}
+local PROGRAMS = {Walker = true, Runner = true, Postal = true, Gardener = true, Janitor = true, Vandal = true}
 local NEAR, FAR = 70, 85        -- counted within NEAR tiles, removed beyond FAR
 local MAX_PER_PLAYER = 50
 local MAX_PER_MINUTE = 8
@@ -23,9 +23,10 @@ local function pick()
     local rnd = ZombRand(100)
     local map = Bandit.clanMap
     if rnd < 4 then return map.Runner, "Runner" end
-    if rnd < 8 then return map.Postal, "Walker" end
-    if rnd < 12 then return map.Gardener, "Walker" end
-    if rnd < 15 then return map.Janitor, "Walker" end
+    if rnd < 8 then return map.Postal, "Postal" end
+    if rnd < 12 then return map.Gardener, "Gardener" end
+    if rnd < 15 then return map.Janitor, "Janitor" end
+    if rnd < 17 then return map.Vandal or map.Walker, "Vandal" end
     if rnd < 25 then return map.Office, "Walker" end
     if rnd < 30 then return map.Student, "Walker" end
     return map.Walker, "Walker"

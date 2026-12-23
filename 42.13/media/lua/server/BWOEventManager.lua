@@ -6,6 +6,7 @@ require "Scenarios/SFull"
 require "BWOServerEventsWeek"
 require "BWOPlaceEvents"
 require "BWOWeekServer"
+require "BWOStoryServer"
 
 BWOEventGenerator = BWOEventGenerator or {}
 
@@ -50,8 +51,7 @@ local function sequenceProcessor()
     local last = data.lastMinute or -1
     data.lastMinute = now
     for m = last + 1, now do
-        local hour = math.floor(m / 60)
-        local sequence = schedule[hour] and schedule[hour][m % 60]
+        local sequence = BWOStories.Sequence(schedule, m)
         if sequence then
             if now - m <= 10 then
                 addSequence(sequence)
@@ -206,7 +206,7 @@ local function waitingRoomManager()
 
     if allReady and playerCnt > 0 then
         dprint("[EVENT_MANAGER][INFO] ALL PLAYERS READY!", 3)
-        local spawn = scenario:getRandomPlayerSpawn()
+        local spawn = BWOStoryServer.Begin(scenario:getRandomPlayerSpawn())
         for i = 1, #players do
             local player = players[i]
             local id = player:getUsername()
@@ -273,10 +273,10 @@ end
 
 local onClientCommand = function(module, command, player, args)
     if module == "EventManager" then
-        if command == "AddSequence" then
-            addSequence(args)
-        elseif command == "AddEvent" then
-            addSequence({{args, 1}})
+        if command == "AddSequence" or command == "AddEvent" then
+            -- developer tools: these can start any event, so only for admins
+            local access = string.lower(tostring(player:getAccessLevel()))
+            if access == "admin" then addSequence(command == "AddEvent" and {{args, 1}} or args) end
         elseif command == "SetPlayerStatus" then
             -- players set their own status, admins anybody's
             local access = player:getAccessLevel()

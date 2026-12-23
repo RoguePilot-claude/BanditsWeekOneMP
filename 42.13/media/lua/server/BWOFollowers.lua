@@ -10,6 +10,9 @@ local function onMinute()
         local dirty = false
         for _, brain in pairs(BanditClusters[c]) do
             local id = brain.masterName and ids[brain.masterName]
+            if not brain.masterName and brain.master and brain.program and brain.program.name == "Companion" then
+                for name, pid in pairs(ids) do if pid == brain.master then brain.masterName = name end end
+            end
             if id and brain.master ~= id then
                 brain.master = id
                 dirty = true

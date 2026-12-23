@@ -40,7 +40,7 @@ BWOWeek.SymptomLevel = function(wa)
     return 4
 end
 
-BWOWeek.CivilianPrograms = {Resident = true, Civilian = true, Universal = true, Homeless = true, HipHop = true, Party = true, Entertainer = true, Walker = true, Runner = true, Inhabitant = true, Active = true, Medic = true, Fireman = true}
+BWOWeek.CivilianPrograms = {Resident = true, Civilian = true, Universal = true, Homeless = true, HipHop = true, Party = true, Entertainer = true, Walker = true, Runner = true, Postal = true, Gardener = true, Janitor = true, Vandal = true, Inhabitant = true, Active = true, Medic = true, Fireman = true}
 
 -- the computer in the control room under the military base (same place as in the solo mod)
 BWOWeek.LAUNCH = {x = 5556, y = 12446, z = -16}

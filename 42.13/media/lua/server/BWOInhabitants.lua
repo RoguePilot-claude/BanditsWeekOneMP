@@ -115,7 +115,7 @@ BWOInhabitants.Update = function(wa)
                     local cx, cy = (def:getX() + def:getX2()) / 2, (def:getY() + def:getY2()) / 2
                     if BanditUtils.DistTo(cx, cy, px, py) < NEAR and closest(players, cx, cy) > 14 then
                         local free = def:getFreeSquare()
-                        local data = not (free and SafeHouse.getSafeHouse(free)) and BWORooms.Get(room)
+                        local data = not (free and (SafeHouse.getSafeHouse(free) or BWOWeek.InHouse("homes", free:getX(), free:getY()))) and BWORooms.Get(room)
                         if data and data.cids then
                             local open = BWORooms.IsShop(room) or BWORooms.IsRestaurant(room) or BWORooms.IsMedical(room)
                             table.insert(open and public or other, {room = room, def = def, data = data})

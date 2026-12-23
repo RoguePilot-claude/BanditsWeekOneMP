@@ -487,6 +487,7 @@ BWOServerEvents.SpawnGroup = function(params)
                     z = spawn.z,
                     size = size,
                     voice = params.voice,
+                    loyal = params.loyal,
                     occupation = params.occupation,
                 }
                 BanditServer.Spawner.Clan(playerSelected, args)

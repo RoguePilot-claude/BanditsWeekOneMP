@@ -1,3 +1,4 @@
+require "BWOStories"
 UIWaitingRoom = ISPanel:derive("UIWaitingRoom")
 
 local FONT_HGT_SMALL = getTextManager():getFontHeight(UIFont.Small)
@@ -9,8 +10,23 @@ local BUTTON_HGT = FONT_HGT_SMALL + 6
 function UIWaitingRoom:initialise()
     ISPanel.initialise(self)
 
-    local top = PADDING + FONT_HGT_MEDIUM + PADDING 
-    self.playerListBox = ISScrollingListBox:new(PADDING, top, self:getWidth() - (2 * PADDING), 800)
+    -- which story to play; anybody can change it, and then everybody has to click ready again
+    self.story = ISComboBox:new(PADDING, PADDING + FONT_HGT_MEDIUM + PADDING, self:getWidth() - (2 * PADDING), BUTTON_HGT + 4, self, UIWaitingRoom.onStory)
+    self.story:initialise()
+    for _, id in ipairs(BWOStories.order) do
+        local story = BWOStories.list[id]
+        self.story:addOptionWithData(story.name .. " (" .. story.level .. ")", id)
+    end
+    self:addChild(self.story)
+    self.storyText = ISRichTextPanel:new(PADDING, self.story:getBottom() + 4, self:getWidth() - (2 * PADDING), FONT_HGT_SMALL * 6)
+    self.storyText:initialise()
+    self.storyText.background = false
+    self.storyText.autosetheight = false
+    self.storyText.marginLeft, self.storyText.marginRight, self.storyText.marginTop = 0, 0, 0
+    self:addChild(self.storyText)
+
+    local top = self.storyText:getBottom() + PADDING
+    self.playerListBox = ISScrollingListBox:new(PADDING, top, self:getWidth() - (2 * PADDING), math.max(self:getHeight() - top - PADDING, 100))
     self.playerListBox.itemheight = FONT_HGT_MEDIUM + PADDING
     self.playerListBox.backgroundColor.a = 0
     self.playerListBox.borderColor = {r=1, g=0, b=0, a=1}
@@ -18,11 +34,25 @@ function UIWaitingRoom:initialise()
     
 end
 
-function UIWaitingRoom:onRightClick(button)
+function UIWaitingRoom:onStory(combo)
+    sendClientCommand(getSpecificPlayer(0), "BWOStory", "Pick", {id = combo:getOptionData(combo.selected)})
+    self.waitForServer = getTimestamp() + 3
+end
+
+-- follow what the server says, unless this player has just picked something
+function UIWaitingRoom:showStory()
+    if self.story.expanded or (self.waitForServer or 0) > getTimestamp() then return end
+    local id = BWOStories.Id()
+    if self.shownStory == id and self.story:getOptionData(self.story.selected) == id then return end
+    self.shownStory = id
+    self.story:selectData(id)
+    self.storyText:setText(BWOStories.list[id].desc)
+    self.storyText:paginate()
 end
 
 function UIWaitingRoom:update()
     ISPanel.update(self)
+    self:showStory()
 
     self.playerListBox:clear()
 
