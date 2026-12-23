@@ -1,3 +1,4 @@
+require "BWOWeek"
 BWOFakeVehicle = BWOFakeVehicle or {}
 BWOFakeVehicle.tab = {}
 
@@ -889,8 +890,29 @@ end
 Events.OnTick.Remove(manageVehicles)
 Events.OnTick.Add(manageVehicles)
 
+-- cars on the road: the sandbox number by day, a third at night, none from the outbreak on
+local function getExpectedPopulation()
+    if (BWOGMD.Get().general.wa or 0) >= BWOWeek.OUTBREAK then return 0 end
+    local max = BWOWeek.Option("TrafficCars", 14)
+    local hour = getGameTime():getHour()
+    if hour < 6 or hour >= 22 then return math.ceil(max / 3) end
+    return max
+end
+
+-- takes away one car that no player is near
+local function removeFarVehicle(vehicleList)
+    local players = BWOUtils.GetAllPlayers()
+    for idx, vehicle in ipairs(vehicleList) do
+        if not isAnyPlayerClose(vehicle, players) then
+            for _, part in pairs(vehicle.parts) do removePart(part, vehicle) end
+            table.remove(vehicleList, idx)
+            return
+        end
+    end
+end
+
 local function manageVehiclePopulation()
-    local expectedPopulation = 32
+    local expectedPopulation = getExpectedPopulation()
     local spawnOptions = BWOFakeVehicle.spawnOptions
     local vehicleList = BWOFakeVehicle.tab
     local currentPopulation = #vehicleList
@@ -906,6 +928,8 @@ local function manageVehiclePopulation()
         }
 
         BWOFakeVehicle.Add(vehicle)
+    elseif currentPopulation > expectedPopulation then
+        removeFarVehicle(vehicleList)
     end
 end
 
