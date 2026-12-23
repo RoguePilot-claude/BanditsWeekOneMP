@@ -1,0 +1,189 @@
+require "BWOWeek"
+require "BWOWitness"
+
+-- Right-click somebody to talk to them.
+BWOTalk = BWOTalk or {}
+
+BWOTalk.maxFollowers = 3
+local RANGE = 8
+local GREEN, RED = {0.4, 1, 0.4}, {1, 0.3, 0.3}
+
+local function pick(list) return list[ZombRand(#list) + 1] end
+
+local function hour() return BWOGMD.Get().general.wa or 0 end
+
+-- shows the words above the NPC, here and for the players around
+BWOTalk.Reply = function(bandit, brain, text, color, anim)
+    color = color or GREEN
+    bandit:addLineChatElement(text, color[1], color[2], color[3])
+    sendClientCommand(getSpecificPlayer(0), "BWOTalk", "Say", {id = brain.id, text = text})
+    if anim then
+        local player = getSpecificPlayer(0)
+        Bandit.ClearTasks(bandit)
+        Bandit.AddTask(bandit, {action = "FaceLocation", anim = anim, x = player:getX(), y = player:getY(), z = player:getZ(), time = 150})
+    end
+end
+
+BWOTalk.topics = {
+    {"Say hello", function() return pick({"Hey there!", "Hello!", "Hi! Lovely day, isn't it?", "Howdy."}), "WaveHi" end},
+    {"How are you?", function(bandit)
+        if bandit:getHealth() < 0.4 then return pick({"I think I'm going to die!", "Please... I need help!"}) end
+        local level = BWOWeek.SymptomLevel(hour())
+        if level == 0 then return pick({"I'm great! A little stressed lately...", "Good, thanks! People are acting strangely, though.", "Excellent, how are you?"}) end
+        if level == 1 then return pick({"Fine... just a slight headache.", "Ugh, a headache, and I feel sick..."}) end
+        if level == 2 then return pick({"Not well, honestly. This cough won't stop.", "I'm coughing up a lung here..."}) end
+        return pick({"I'm really sick...", "Yesterday I was okay. Today I feel terrible!", "I've never felt this bad in my life..."})
+    end},
+    {"What's your name?", function(bandit, brain) return "I'm " .. (brain.fullname or "nobody") .. "." end},
+    {"Heard any news?", function()
+        local wa = hour()
+        if wa < 24 then return pick({"Same old, same old.", "They say it's going to be a warm week.", "Some fools were fighting in town last night."}) end
+        if wa < 48 then return pick({"Half my office called in sick.", "There's something going around. Wash your hands."}) end
+        if wa < 72 then return pick({"More police than usual, don't you think?", "People are angry. Stay away from the crowds."}) end
+        if wa < 96 then return pick({"I saw soldiers on the road out of town.", "The hospital is full, my sister works there."}) end
+        if wa < 128 then return pick({"They're not telling us something.", "I'm packing my car. You should too."}) end
+        return pick({"Run! What are you standing here for?", "They're eating people!"})
+    end},
+    {"Where are we?", function()
+        local player = getSpecificPlayer(0)
+        local zones = getZones(player:getX(), player:getY(), 0)
+        if zones then
+            for i = 0, zones:size() - 1 do
+                local zone = zones:get(i)
+                if zone:getType() == "Region" then return "This is " .. zone:getName() .. ". Are you lost?" end
+            end
+        end
+        return "The middle of nowhere, friend."
+    end},
+    {"Are you armed?", function(bandit)
+        local weapons = Bandit.GetWeapons(bandit) or {}
+        for _, slot in ipairs({"primary", "secondary"}) do
+            if weapons[slot] and weapons[slot].name then return "I carry a gun, so don't try anything." end
+        end
+        return pick({"No! Why do you ask?", "Do I look like I need a weapon?"})
+    end},
+}
+
+local function sync(bandit, brain) Bandit.ForceSyncPart(bandit, {id = brain.id, master = brain.master, masterName = brain.masterName, program = brain.program, hostileP = brain.hostileP}) end
+
+local function setProgram(bandit, brain, program)
+    Bandit.ClearTasks(bandit)
+    Bandit.SetProgram(bandit, program, {})
+    sync(bandit, brain)
+end
+
+local function followers(name)
+    local count = 0
+    for _, light in pairs(BanditZombie.CacheLightB) do
+        if light.brain and light.brain.masterName == name then count = count + 1 end
+    end
+    return count
+end
+
+-- the NPC may have died, left or turned while the menu was open
+local function alive(id)
+    local bandit = BanditZombie.Cache[id]
+    local brain = bandit and bandit:isAlive() and BanditBrain.Get(bandit)
+    if not brain or not brain.program or brain.hostile or brain.hostileP then return nil end
+    return bandit, brain
+end
+
+BWOTalk.Topic = function(player, id, topic)
+    local bandit, brain = alive(id)
+    if not bandit then return end
+    local text, anim = topic[2](bandit, brain)
+    BWOTalk.Reply(bandit, brain, text, GREEN, anim or pick({"Talk1", "Talk2", "Talk3", "Talk4", "Talk5"}))
+end
+
+BWOTalk.Follow = function(player, id)
+    local bandit, brain = alive(id)
+    if not bandit then return end
+    local name = player:getUsername()
+    if brain.masterName ~= name and followers(name) >= BWOTalk.maxFollowers then
+        return BWOTalk.Reply(bandit, brain, "You have enough people already.", GREEN)
+    end
+    brain.master = BanditUtils.GetCharacterID(player)
+    brain.masterName = name
+    setProgram(bandit, brain, "Companion")
+    BWOTalk.Reply(bandit, brain, pick({"Got it, I'll follow.", "Okay, lead the way.", "I'm right behind you."}))
+end
+
+BWOTalk.Stay = function(player, id)
+    local bandit, brain = alive(id)
+    if not bandit then return end
+    setProgram(bandit, brain, "StayPut")
+    BWOTalk.Reply(bandit, brain, pick({"Alright, I'll stay here.", "I should have brought a book."}))
+end
+
+BWOTalk.Leave = function(player, id)
+    local bandit, brain = alive(id)
+    if not bandit then return end
+    brain.master, brain.masterName = false, false
+    setProgram(bandit, brain, "Walker")
+    BWOTalk.Reply(bandit, brain, pick({"Fine, I thought you needed me!", "Okay. Take care."}))
+end
+
+BWOTalk.Apologise = function(player, id)
+    local bandit, brain = alive(id)
+    if not bandit then return end
+    setProgram(bandit, brain, brain.calmProgram or "Walker")
+    BWOTalk.Reply(bandit, brain, pick({"It's okay... I forgive you.", "Just don't do that again."}))
+end
+
+BWOTalk.Insult = function(player, id)
+    local bandit, brain = alive(id)
+    if not bandit then return end
+    if ZombRand(3) == 0 and BWOWeek.CivilianPrograms[brain.program.name] then
+        BWOTalk.Reply(bandit, brain, "Say that again! Come on!", RED)
+        BWOWitness.Change(bandit, brain, "Active", true)
+    else
+        BWOTalk.Reply(bandit, brain, pick({"What is wrong with you?", "Same to you!", "Leave me alone."}), RED, "Talk3")
+    end
+end
+
+local function onMenu(playerNum, context, worldobjects, test)
+    local player = getSpecificPlayer(playerNum)
+    local square = BanditCompatibility.GetClickedSquare()
+    if test or not player or not square or player:getVehicle() then return end
+
+    local best, bandit, brain = 2.2, nil, nil
+    for id, light in pairs(BanditZombie.CacheLightB) do
+        local dist = BanditUtils.DistTo(light.x, light.y, square:getX() + 0.5, square:getY() + 0.5)
+        if dist < best and BanditUtils.DistTo(light.x, light.y, player:getX(), player:getY()) < RANGE then
+            local b, br = alive(id)
+            if b and math.floor(b:getZ()) == math.floor(player:getZ()) then best, bandit, brain = dist, b, br end
+        end
+    end
+    if not bandit then return end
+
+    local id = brain.id
+    local program = brain.program.name
+    local name = brain.fullname or "stranger"
+    -- replaces the bare entry of the Bandits mod
+    if brain.fullname then context:removeOptionByName(brain.fullname) end
+    local option = context:addOptionOnTop("Talk to " .. name)
+    local menu = ISContextMenu:getNew(context)
+    context:addSubMenu(option, menu)
+
+    local mine = brain.masterName == player:getUsername()
+    if mine then
+        if program == "StayPut" then menu:addOption("Follow me", player, BWOTalk.Follow, id)
+        else menu:addOption("Wait here", player, BWOTalk.Stay, id) end
+        menu:addOption("Go your own way", player, BWOTalk.Leave, id)
+    elseif program == "Active" then
+        menu:addOption("Sorry about that", player, BWOTalk.Apologise, id)
+    elseif not brain.masterName and BWOWeek.CivilianPrograms[program] then
+        menu:addOption("Follow me", player, BWOTalk.Follow, id)
+    end
+    for _, topic in ipairs(BWOTalk.topics) do menu:addOption(topic[1], player, BWOTalk.Topic, id, topic) end
+    if not mine then menu:addOption("Insult", player, BWOTalk.Insult, id) end
+end
+
+local function onServerCommand(module, command, args)
+    if module ~= "BWOTalk" or command ~= "Say" then return end
+    local bandit = BanditZombie.Cache[args.id]
+    if bandit then bandit:addLineChatElement(args.text, GREEN[1], GREEN[2], GREEN[3]) end
+end
+
+Events.OnFillWorldObjectContextMenu.Add(onMenu)
+Events.OnServerCommand.Add(onServerCommand)

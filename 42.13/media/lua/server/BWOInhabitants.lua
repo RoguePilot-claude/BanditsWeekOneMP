@@ -81,7 +81,11 @@ BWOInhabitants.Update = function(wa)
 
     for i = #mine, 1, -1 do
         local p = mine[i]
-        if closest(players, p.x, p.y) > FAR then
+        local square = p.zombie:getSquare()
+        local room = square and square:getRoom()
+        -- closed shops empty out, unless a player is close enough to see it
+        local closed = room and not BWOShopDoors.IsOpen(room) and closest(players, p.x, p.y) > 20
+        if closed or closest(players, p.x, p.y) > FAR then
             GetBanditClusterData(p.id)[p.id] = nil
             TransmitBanditCluster(p.id)
             p.zombie:removeFromWorld()
@@ -110,7 +114,8 @@ BWOInhabitants.Update = function(wa)
                 if def and def:getZ() >= 0 and room:getBuilding() then
                     local cx, cy = (def:getX() + def:getX2()) / 2, (def:getY() + def:getY2()) / 2
                     if BanditUtils.DistTo(cx, cy, px, py) < NEAR and closest(players, cx, cy) > 14 then
-                        local data = BWORooms.Get(room)
+                        local free = def:getFreeSquare()
+                        local data = not (free and SafeHouse.getSafeHouse(free)) and BWORooms.Get(room)
                         if data and data.cids then
                             local open = BWORooms.IsShop(room) or BWORooms.IsRestaurant(room) or BWORooms.IsMedical(room)
                             table.insert(open and public or other, {room = room, def = def, data = data})

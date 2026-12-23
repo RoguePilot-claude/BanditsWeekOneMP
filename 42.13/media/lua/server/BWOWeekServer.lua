@@ -5,6 +5,8 @@ require "BWOWeek"
 require "BWOStreets"
 require "BWOInhabitants"
 require "BWOEmergency"
+require "BWOFollowers"
+require "BWOShopDoors"
 
 -- Server side of the full week: population, outbreak and nuke damage over time.
 BWOWeekServer = BWOWeekServer or {}

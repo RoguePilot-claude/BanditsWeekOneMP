@@ -1,3 +1,4 @@
+require "BWOIntrusion"
 ZombiePrograms = ZombiePrograms or {}
 
 ZombiePrograms.Resident = {}
@@ -25,6 +26,10 @@ ZombiePrograms.Resident.Main = function(bandit)
         local subTasks = BanditPrograms.Symptoms(bandit)
         if #subTasks > 0 then return {status=true, next="Main", tasks=subTasks} end
     end
+
+    -- strangers in the house
+    local intrusion = BWOIntrusion.Check(bandit, BanditBrain.Get(bandit))
+    if intrusion then return {status=true, next=#intrusion > 0 and "Main" or "Prepare", tasks=intrusion} end
 
     -- WORK ACTIVITIES
     if occupation and occupation.wid then

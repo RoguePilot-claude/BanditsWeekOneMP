@@ -33,6 +33,8 @@ local function change(actor, brain, program, hostile)
     Bandit.ForceSyncPart(actor, sync)
 end
 
+BWOWitness.Change = change
+
 BWOWitness.CheckFriendlyFire = function(bandit, attacker)
     if not attacker or not instanceof(attacker, "IsoPlayer") or attacker:isNpc() or not attacker:isLocalPlayer() then return end
     if not bandit:getVariableBoolean("Bandit") then return end

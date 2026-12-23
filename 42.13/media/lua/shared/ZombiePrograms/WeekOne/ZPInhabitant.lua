@@ -1,8 +1,11 @@
+require "BWOIntrusion"
 ZombiePrograms = ZombiePrograms or {}
 
 -- People inside shops, restaurants, offices and homes; adapted from the solo mod.
 -- What they do in a room comes from BWORoomPrograms.
 ZombiePrograms.Inhabitant = {}
+
+local lightTried, lightWalks = {}, {}
 
 ZombiePrograms.Inhabitant.Prepare = function(bandit)
     Bandit.ForceStationary(bandit, false)
@@ -37,6 +40,32 @@ ZombiePrograms.Inhabitant.Main = function(bandit)
     local square = bandit:getSquare()
     local room = square and square:getRoom()
     if room then
+        local intrusion = BWOIntrusion.Check(bandit, BanditBrain.Get(bandit))
+        if intrusion then return {status = true, next = #intrusion > 0 and "Main" or "Prepare", tasks = intrusion} end
+
+        -- lights: on while people are up, off in bedrooms at night
+        local hour = getGameTime():getHour()
+        local switch = getWorld():isHydroPowerOn() and BWOObjects.FindLightSwitch(bandit, room)
+        if switch then
+            local on = not ((hour < 6 or hour > 22) and room:getName() == "bedroom")
+            local at = switch:getSquare()
+            local key = at:getX() .. "-" .. at:getY() .. "-" .. at:getZ()
+            if on ~= switch:isActivated() and (lightTried[key] or 0) < getTimestamp() then
+                local stand = at:isFree(false) and at or AdjacentFreeTileFinder.Find(at, bandit)
+                if stand then
+                    local dist = BanditUtils.DistTo(bandit:getX(), bandit:getY(), stand:getX() + 0.5, stand:getY() + 0.5)
+                    if dist > 0.7 and dist < 15 then
+                        lightWalks[key] = (lightWalks[key] or 0) + 1
+                        if lightWalks[key] > 10 then lightTried[key], lightWalks[key] = getTimestamp() + 300, 0 end
+                        return go({BanditUtils.GetMoveTask(0, stand:getX(), stand:getY(), stand:getZ(), "Walk", dist, false)})
+                    elseif dist <= 0.7 then
+                        lightTried[key] = getTimestamp() + 60
+                        return go({{action = "LightToggle", anim = "Loot", active = on, x = at:getX(), y = at:getY(), z = at:getZ()}})
+                    end
+                end
+            end
+        end
+
         local def = room:getRoomDef()
         local program = BWORoomPrograms[room:getName()]
         if def and program then
