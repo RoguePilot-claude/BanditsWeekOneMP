@@ -24,7 +24,7 @@ local function findFire(bandit)
             local dist = (x - bx) * (x - bx) + (y - by) * (y - by)
             if dist < best then
                 local square = getCell():getGridSquare(x, y, bz)
-                if square and square:hasFireObject() and not square:hasFireplace() and not square:hasLitCampfire() then
+                if square and square:haveFire() then
                     best, found = dist, square
                 end
             end

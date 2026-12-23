@@ -134,10 +134,10 @@ BWOEmergency.Minute = function()
         local px, py = math.floor(players[i]:getX()), math.floor(players[i]:getY())
         local found = false
         for z = 0, 1 do
-            for x = px - 40, px + 40, 2 do
-                for y = py - 40, py + 40, 2 do
+            for x = px - 40, px + 40 do
+                for y = py - 40, py + 40 do
                     local square = not found and getCell():getGridSquare(x, y, z)
-                    if square and square:hasFireObject() and not square:hasFireplace() and not square:hasLitCampfire() then
+                    if square and square:haveFire() then
                         found = true
                         BWOEmergency.Call("Fireman", x, y, false)
                     end
