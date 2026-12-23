@@ -98,7 +98,7 @@ ZombieActions.Collect.onComplete = function(zombie, task)
 
                         container:Remove(item)
                         if BanditUtils.IsController(zombie) then
-                            container:removeItemOnServer(item)
+                            sendRemoveItemFromContainer(container, item)
                         end
 
                         if not isClient() then

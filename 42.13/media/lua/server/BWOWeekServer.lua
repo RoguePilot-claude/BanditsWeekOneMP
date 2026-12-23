@@ -11,6 +11,11 @@ BWOWeekServer.WorldAge = function()
     return math.floor(BWOUtils.GetWorldAge())
 end
 
+-- hour and minute of the scenario
+BWOWeekServer.Now = function()
+    return BWOWeekServer.WorldAge(), getGameTime():getMinutes()
+end
+
 local function started()
     local gmd = BWOGMD.Get()
     return gmd.general and gmd.general.gameStarted

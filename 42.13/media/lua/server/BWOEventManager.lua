@@ -40,9 +40,7 @@ local function sequenceProcessor()
     -- the clock does not run while players are in the waiting room
     if not BWOGMD.Get().general.gameStarted then return end
 
-    local gametime = getGameTime()
-    local worldAge = math.floor(BWOUtils.GetWorldAge())
-    local minute = gametime:getMinutes()
+    local worldAge, minute = BWOWeekServer.Now()
     local schedule = scenario:getSchedule()
 
     -- process every minute since the last one, so that a skipped minute or a
@@ -264,6 +262,8 @@ local function mainProcessor()
 
     -- BWOServerEvents.MetaSound()
 end
+
+BWOEventGenerator.ProcessSchedule = sequenceProcessor
 
 -- direct API to allow chaining events from other events
 BWOEventGenerator.AddSequence = function(sequence)
