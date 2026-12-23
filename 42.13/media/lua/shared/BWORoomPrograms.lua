@@ -485,7 +485,7 @@ BWORoomPrograms.barcountertwiggy = function(bandit, def)
                     if not found then
                         -- local sound = BanditUtils.Choice({"TIsnd_Cooking", "TIsnd_CookingM"})
                         -- local task = {action="FaceLocation", anim="Loot", sound=sound, x=square:getX(), y=square:getY(), z=square:getZ(), time=200}
-                        local task = {action="Time", time=200, x=square:getX(), fx=0.5, y=square:getY(), fy=0.5, z=square:getZ(), item="Base.BeerBottle", anim="Loot"}
+                        local task = {action="Time", time=200, x=square:getX(), fx=0.5, y=square:getY(), fy=0.5, z=square:getZ(), item="Base.BeerBottle", anim="Cashier"}
                         table.insert(tasks, task)
 
                         
@@ -1057,7 +1057,7 @@ BWORoomPrograms.restaurant = function(bandit, def)
                     table.insert(tasks, BanditUtils.GetMoveTask(0, asquare:getX() + 0.5, asquare:getY() + 0.5, asquare:getZ(), "Walk", serve.dist, false))
                     return tasks
                 else
-                    local task = {action="Time", time=200, x=serve.square:getX(), fx=serve.fx, y=serve.square:getY(), fy=serve.fy, z=serve.square:getZ(), item=serve.item, anim="Loot"}
+                    local task = {action="Time", time=200, x=serve.square:getX(), fx=serve.fx, y=serve.square:getY(), fy=serve.fy, z=serve.square:getZ(), item=serve.item, anim="Cashier"}
                     table.insert(tasks, task)
                     return tasks
                 end
