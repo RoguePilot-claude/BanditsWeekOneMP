@@ -11,8 +11,13 @@ option BanditsWeekOneMP.BanditsPopMultiplier = {
 }
 
 option BanditsWeekOneMP.StreetsPopMultiplier = {
-    type = double, min = 0, max = 4, default = 1,
+    type = double, min = 0, max = 4, default = 0.6,
     page = BanditsWeekOneMP, translation = BanditsWeekOneMP.StreetsPopMultiplier,
+}
+
+option BanditsWeekOneMP.Joggers = {
+    type = integer, min = 0, max = 100, default = 2,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.Joggers,
 }
 
 option BanditsWeekOneMP.InhabitantsPopMultiplier = {

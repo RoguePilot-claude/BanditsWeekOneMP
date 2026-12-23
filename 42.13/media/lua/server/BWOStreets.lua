@@ -22,7 +22,8 @@ end
 local function pick()
     local rnd = ZombRand(100)
     local map = Bandit.clanMap
-    if rnd < 4 then return map.Runner, "Runner" end
+    if ZombRand(100) < BWOWeek.Option("Joggers", 2) then return map.Runner, "Runner" end
+    if rnd < 4 then return map.Walker, "Walker" end
     if rnd < 8 then return map.Postal, "Postal" end
     if rnd < 12 then return map.Gardener, "Gardener" end
     if rnd < 15 then return map.Janitor, "Janitor" end
@@ -34,7 +35,9 @@ end
 
 BWOStreets.Target = function(player, wa)
     local density = math.min(BWOUtils.GetDensityScore(player:getX(), player:getY()) * 0.75, 2.2)
-    local pop = nominal(wa) * density * HOURS[getGameTime():getHour()] * BWOWeek.Option("StreetsPopMultiplier", 1)
+    local pop = nominal(wa) * density * HOURS[getGameTime():getHour()]
+    -- the setting comes after the limit, otherwise it changes nothing in a busy town
+    pop = math.min(pop, MAX_PER_PLAYER) * BWOWeek.Option("StreetsPopMultiplier", 0.6)
     return math.min(math.floor(pop), MAX_PER_PLAYER)
 end
 

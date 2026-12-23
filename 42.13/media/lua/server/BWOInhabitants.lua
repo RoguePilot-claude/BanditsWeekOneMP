@@ -24,7 +24,7 @@ end
 
 BWOInhabitants.Target = function(player, wa)
     local density = math.min(BWOUtils.GetDensityScore(player:getX(), player:getY()) * 0.75, 2.2)
-    return math.min(math.floor(nominal(wa) * density * BWOWeek.Option("InhabitantsPopMultiplier", 1)), MAX_PER_PLAYER)
+    return math.min(math.floor(math.min(nominal(wa) * density, MAX_PER_PLAYER) * BWOWeek.Option("InhabitantsPopMultiplier", 1)), MAX_PER_PLAYER)
 end
 
 local function closest(players, x, y)
