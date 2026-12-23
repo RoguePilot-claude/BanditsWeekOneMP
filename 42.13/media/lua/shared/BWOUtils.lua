@@ -716,7 +716,9 @@ BWOUtils.GetDensityScore = function(px, py)
     local sy = math.floor(py / 25)
     local id = sx .. "-" .. sy
     local cache = BWOUtils.densityScoreCache
-    if cache[id] then return cache[id] end
+    -- buildings load after the player arrives, so a score is only kept for a short time
+    local old = cache[id]
+    if old and math.abs(getTimestamp() - old.at) < 20 then return old.score end
 
     local cell = getCell()
     local rooms = cell:getRoomList()
@@ -741,7 +743,7 @@ BWOUtils.GetDensityScore = function(px, py)
     end
 
     local density = total / normalizer
-    BWOUtils.densityScoreCache[id] = density
+    BWOUtils.densityScoreCache[id] = {score = density, at = getTimestamp()}
     return density
 end
 

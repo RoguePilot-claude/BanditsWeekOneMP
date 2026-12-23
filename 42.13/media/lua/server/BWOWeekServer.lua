@@ -70,7 +70,7 @@ end
 
 -- event groups leave after a while, but never while a player can see them; residents stay
 -- hours each program lives for
-BWOWeekServer.lifetime = {Party = 4, Entertainer = 8, Protester = 8, Patrol = 10, Police = 12, RiotPolice = 8, Shahid = 3, Bandit = 12, Walker = 12, Runner = 12, Inhabitant = 24}
+BWOWeekServer.lifetime = {Party = 4, Entertainer = 8, Protester = 8, Patrol = 10, Police = 12, RiotPolice = 8, Shahid = 3, Bandit = 12, Walker = 12, Runner = 12, Inhabitant = 24, Active = 12}
 
 BWOWeekServer.Cleanup = function()
     local now = getGameTime():getWorldAgeHours()

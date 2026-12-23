@@ -40,7 +40,7 @@ BWOWeek.SymptomLevel = function(wa)
     return 4
 end
 
-BWOWeek.CivilianPrograms = {Resident = true, Civilian = true, Universal = true, Homeless = true, HipHop = true, Party = true, Entertainer = true, Walker = true, Runner = true, Inhabitant = true}
+BWOWeek.CivilianPrograms = {Resident = true, Civilian = true, Universal = true, Homeless = true, HipHop = true, Party = true, Entertainer = true, Walker = true, Runner = true, Inhabitant = true, Active = true}
 
 BWOWeek.InNuke = function(x, y)
     local gmd = BWOGMD.Get()
