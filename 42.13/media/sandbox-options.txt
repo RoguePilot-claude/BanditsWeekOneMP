@@ -10,6 +10,11 @@ option BanditsWeekOneMP.BanditsPopMultiplier = {
     page = BanditsWeekOneMP, translation = BanditsWeekOneMP.BanditsPopMultiplier,
 }
 
+option BanditsWeekOneMP.StreetsPopMultiplier = {
+    type = double, min = 0, max = 4, default = 1,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.StreetsPopMultiplier,
+}
+
 option BanditsWeekOneMP.HordeMultiplier = {
     type = double, min = 0, max = 4, default = 1,
     page = BanditsWeekOneMP, translation = BanditsWeekOneMP.HordeMultiplier,

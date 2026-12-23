@@ -2,6 +2,7 @@ require "BWOGMD"
 require "BWOAreas"
 require "BWOUtils"
 require "BWOWeek"
+require "BWOStreets"
 
 -- Server side of the full week: population, outbreak and nuke damage over time.
 BWOWeekServer = BWOWeekServer or {}
@@ -154,7 +155,19 @@ local function onServerStarted()
 end
 
 -- called by the scenario every game minute
+-- the engine sends its own raiders on a timer; keep them out until the week is over
+BWOWeekServer.HoldRaiders = function()
+    for _, clan in pairs(BanditCustom.ClanGetAll() or {}) do
+        local spawn = clan.spawn
+        if spawn and spawn.dayStart and spawn.spawnChance then
+            spawn.dayStart = math.max(tonumber(spawn.dayStart) or 0, 8)
+            spawn.spawnChance = math.min(tonumber(spawn.spawnChance) or 0, 7)
+        end
+    end
+end
+
 BWOWeekServer.Minute = function()
+    BWOWeekServer.HoldRaiders()
     if not started() then return end
     local wa = BWOWeekServer.WorldAge()
     local general = BWOGMD.Get().general
@@ -169,6 +182,7 @@ BWOWeekServer.Minute = function()
     end
     BWOWeekServer.TurnCivilians(wa)
     BWOPlaceEvents.Process()
+    BWOStreets.Update(wa)
     if getGameTime():getMinutes() % 10 == 0 then BWOWeekServer.Cleanup() end
 end
 

@@ -335,7 +335,13 @@ local function updatePart(part, vehicle)
     end
 
     if not part._obj or not part._item then
-        part._obj, part._item = getOrCreatePart(part, vehicle, square)
+        local partSquare = getCell():getGridSquare(gx, gy, gz) or square
+        -- every part owns one item and keeps it, so its model does not have to load again on every
+        -- tile, and two cars never share a wheel
+        part._item = part._item or part._keep or BanditCompatibility.InstanceItem(part.itemType)
+        part._keep = part._item
+        partSquare:AddWorldInventoryItem(part._item, offX, offY, offZ, false)
+        part._obj = part._item:getWorldItem()
         part._gx, part._gy, part._gz = gx, gy, gz
     end
 

@@ -1,0 +1,55 @@
+ZombiePrograms = ZombiePrograms or {}
+
+-- Pedestrians (Walker) and joggers (Runner), adapted from the solo mod.
+local function pedestrian(baseWalk)
+    local program = {}
+
+    program.Prepare = function(bandit)
+        Bandit.ForceStationary(bandit, false)
+        return {status = true, next = "Main", tasks = {}}
+    end
+
+    program.Main = function(bandit)
+        local function go(tasks) return {status = true, next = "Main", tasks = tasks} end
+        local id = math.abs(BanditUtils.GetCharacterID(bandit))
+        local level = BWOWeek.SymptomLevel(BWOGMD.Get().general.wa or 0)
+        local walkType = level < 2 and baseWalk or "Walk"
+
+        -- run from zombies
+        local zombie = BanditUtils.GetClosestZombieLocation(bandit)
+        if zombie.dist and zombie.dist < 8 then
+            local dx, dy = bandit:getX() - zombie.x, bandit:getY() - zombie.y
+            return go({BanditUtils.GetMoveTask(0, bandit:getX() + dx * 3 + ZombRand(5), bandit:getY() + dy * 3 + ZombRand(5), 0, "Run", 12, false)})
+        end
+
+        -- three out of four get sick
+        if id % 4 > 0 then
+            if level == 3 then walkType = "Limp" elseif level >= 4 then walkType = "Scramble" end
+            if level > 0 and ZombRand(100) < level * 4 then
+                local tasks = BanditPrograms.Symptoms(bandit)
+                if #tasks > 0 then return go(tasks) end
+            end
+        elseif level >= 4 then
+            walkType = "Run"
+        end
+        if bandit:getHealth() < 0.8 then walkType = "Limp" end
+
+        -- stop for a moment now and then
+        if walkType == "Walk" and ZombRand(60) == 0 then
+            return go({{action = "Time", anim = BanditUtils.Choice({"Talk1", "Talk3", "WaveHi", "Shrug"}), time = 200}})
+        end
+
+        -- most follow the road, some cut across
+        local hour = getGameTime():getHour()
+        if math.floor(id / (hour + 1)) % 4 > 0 then
+            local tasks = BanditPrograms.FollowRoad(bandit, walkType)
+            if tasks and #tasks > 0 then return go(tasks) end
+        end
+        return go(BanditPrograms.GoSomewhere(bandit, walkType))
+    end
+
+    return program
+end
+
+ZombiePrograms.Walker = pedestrian("Walk")
+ZombiePrograms.Runner = pedestrian("Run")
