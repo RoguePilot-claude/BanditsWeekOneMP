@@ -8,6 +8,7 @@ require "BWOEmergency"
 require "BWOFollowers"
 require "BWOSurvivors"
 require "BWOClimateWeek"
+require "BWOTrafficServer"
 require "BWOShopDoors"
 
 -- Server side of the full week: population, outbreak and nuke damage over time.

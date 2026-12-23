@@ -1,206 +1,38 @@
 require "BWOWeek"
+require "BWOTraffic"
+
+-- Draws the traffic. The server drives the cars (BWOTrafficServer); this moves them smoothly
+-- between two updates and makes them hit people.
 BWOFakeVehicle = BWOFakeVehicle or {}
 BWOFakeVehicle.tab = {}
 
-local floor, sin, cos, tan, deg = math.floor, math.sin, math.cos, math.tan, math.deg
-local ONE_PI = math.pi
-local TWO_PI = math.pi * 2
+local floor, sin, cos, deg = math.floor, math.sin, math.cos, math.deg
 local LIGHT_COLOR = {r = 1, g = 1, b = 0.8}
-local LIGHT_RANGE = 14
-local TURN_EARLY_DISTANCE = 3
-local BREAK_EARLY_DISTANCE = 10
-local ACCELERATION_STEP = 0.25
-local BRAKING_STEP = 1.72
-local BLOCKED_REMOVE_TICKS = 2000
 local PLAYER_CLOSE_DISTANCE = 70
-------------------------------------------------
--- Vehicle registration
-------------------------------------------------
-function BWOFakeVehicle.Add(params)
-    local vehicle = {}
 
-    local graph = BWOUtils and BWOUtils.GetDriveGraph and BWOUtils.GetDriveGraph() or nil
-    if not graph then return end
-
-    local startNodeId = params.startNodeId and tostring(params.startNodeId) or nil
-    local prevNodeId = params.prevNodeId and tostring(params.prevNodeId) or nil
-    local startNode = startNodeId and graph[startNodeId] or nil
-    local spawnX = params.startX or params.x
-    local spawnY = params.startY or params.y
-
-    if (not startNode) and spawnX and spawnY and BWOUtils.GetNearestDriveNodeId then
-        startNodeId, startNode = BWOUtils.GetNearestDriveNodeId(spawnX, spawnY, graph)
-    end
-
-    if not startNode and (not spawnX or not spawnY) then return end
-
-    vehicle.parts = params.parts
-    vehicle.startNodeId = startNodeId
-    if prevNodeId and graph[prevNodeId] then
-        vehicle.prevNodeId = prevNodeId
-    else
-        vehicle.prevNodeId = nil
-    end
-    vehicle.targetNodeId = startNodeId
-    vehicle.path = nil
-    vehicle.pathIndex = nil
-    vehicle.loopPath = (params.loopPath ~= false)
-    vehicle.cruiseSpeed = params.cruiseSpeed or params.speed or 15
-    vehicle.originalSpeed = vehicle.cruiseSpeed
-
-    vehicle.x = spawnX or (startNode and startNode.x)
-    vehicle.y = spawnY or (startNode and startNode.y)
-    vehicle.z = 0
-    local startRot = (params.startRot or 0) * ONE_PI / 180
-    vehicle.rot = startRot % TWO_PI
-    vehicle.steer = 0
-    vehicle.speed = vehicle.originalSpeed
-    vehicle.blockedTicks = 0
-
-    vehicle.emitter = getWorld():getFreeEmitter(vehicle.x, vehicle.y, vehicle.z)
-    vehicle.emitter2 = getWorld():getFreeEmitter(vehicle.x, vehicle.y, vehicle.z)
-
-    table.insert(BWOFakeVehicle.tab, vehicle)
+local function newCar(id, model, x, y, rot)
+    local m = BWOTraffic.models[model] or BWOTraffic.models[1]
+    return {id = id, parts = BWOFakeVehicleParts.InstanceParts(m[1], m[2]), x = x, y = y, z = 0, rot = rot, steer = 0, speed = 0,
+            route = {}, index = 1, ex = 0, ey = 0, er = 0,
+            emitter = getWorld():getFreeEmitter(x, y, 0), emitter2 = getWorld():getFreeEmitter(x, y, 0)}
 end
 
-BWOFakeVehicle.spawnOptions = {
-    {
-        templateFunc = BWOFakeVehicleParts.CarLightsTemplate, 
-        bodyItemType = "Base.CarLightsPolice",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.CarLightsTemplate, 
-        bodyItemType = "Base.CarLightsKST",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.CarLightsTemplate, 
-        bodyItemType = "Base.CarNormalBlack",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.CarLightsTemplate, 
-        bodyItemType = "Base.CarNormalBlue",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.CarLightsTemplate, 
-        bodyItemType = "Base.CarNormalTaxi",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.ModernCarLightsTemplate, 
-        bodyItemType = "Base.ModernCarLightsWestpoint",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.ModernCarLightsTemplate, 
-        bodyItemType = "Base.ModernCar02Beige",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.ModernCarLightsTemplate, 
-        bodyItemType = "Base.ModernCar02Black",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.ModernCarLightsTemplate, 
-        bodyItemType = "Base.ModernCar02Blue",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.ModernCarLightsTemplate, 
-        bodyItemType = "Base.ModernCar02Green",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.ModernCarLightsTemplate, 
-        bodyItemType = "Base.ModernCar02Gray",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.ModernCarLightsTemplate, 
-        bodyItemType = "Base.ModernCar02Red",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-    {
-        templateFunc = BWOFakeVehicleParts.ModernCarLightsTemplate, 
-        bodyItemType = "Base.ModernCar02White",
-        cruiseSpeed = 45,
-        spawnX = 11840,
-        spawnY = 6810,
-        startRot = 0,
-    },
-}
+-- a car that only this player sees, for the debug menu
+function BWOFakeVehicle.Add(params)
+    local graph = BWOUtils.GetDriveGraph()
+    local x, y = params.startX or params.x, params.startY or params.y
+    if not graph or not x or not y then return end
+    local car = newCar("own" .. ZombRand(1000000), 1, x, y, 0)
+    car.parts = params.parts or car.parts
+    car.own = true
+    car.route = {(BWOUtils.GetNearestDriveNodeId(x, y, graph))}
+    table.insert(BWOFakeVehicle.tab, car)
+end
 
 local function round(num, decimals)
     local mult = 10 ^ decimals
     return floor(num * mult + 0.5) / mult
 end
-
-local function clamp(v, minV, maxV)
-    if v < minV then return minV end
-    if v > maxV then return maxV end
-    return v
-end
-
-local function moveTowards(current, target, maxStep)
-    if current < target then
-        return math.min(current + maxStep, target)
-    elseif current > target then
-        return math.max(current - maxStep, target)
-    end
-    return current
-end
-
-local function normalizeAngle(a)
-    a = (a + ONE_PI) % (2 * ONE_PI)   -- this ensures 0..2π
-    if a < 0 then a = a + 2 * ONE_PI end
-    return a - ONE_PI
-end
-
---[[
-local function normalizeAngle(a)
-    return ((a + ONE_PI) % (2 * ONE_PI)) - ONE_PI
-end
-]]
 
 local function playSoundVehicle(vehicle, soundName)
     vehicle.emitter:setPos(vehicle.x, vehicle.y, vehicle.z)
@@ -214,57 +46,6 @@ local function playSoundVehicle2(vehicle, soundName)
     if not vehicle.emitter2:isPlaying(soundName) then
         vehicle.emitter2:playSound(soundName)
     end
-end
-
-local function playSoundVehicleEngine(vehicle, soundName)
-    if not vehicle.emitter then return end
-
-    local soundIdle = "BWOBMWIdle"
-    local soundRunning = "BWOBMWRunning"
-    if vehicle.speed > 0 then
-        vehicle.emitter:stopSoundByName(soundIdle)
-        if not vehicle.emitter:isPlaying(soundRunning) then
-            vehicle.emitter:playSound(soundRunning)
-        end
-    else
-        vehicle.emitter:stopSoundByName(soundRunning)
-        if not vehicle.emitter:isPlaying(soundIdle) then
-            vehicle.emitter:playSound(soundIdle)
-        end
-    end
-    vehicle.emitter:setPos(vehicle.x, vehicle.y, 0)
-end
-
-------------------------------------------------
--- Part creation / lookup
-------------------------------------------------
-local function getOrCreatePart(part, vehicle, square)
-    local obj, item
-    local wobs = square:getWorldObjects()
-    for i = 0, wobs:size() - 1 do
-        local wobj = wobs:get(i)
-        local it = wobj:getItem()
-        if it:getFullType() == part.itemType then
-            obj, item = wobj, it
-            break
-        end
-    end
-
-    if not obj then
-        local it = BanditCompatibility.InstanceItem(part.itemType)
-        square:AddWorldInventoryItem(it, 0, 0, 0)
-        wobs = square:getWorldObjects()
-        for i = 0, wobs:size() - 1 do
-            local wobj = wobs:get(i)
-            local it2 = wobj:getItem()
-            if it2:getFullType() == part.itemType then
-                obj, item = wobj, it2
-                break
-            end
-        end
-    end
-
-    return obj, item
 end
 
 ------------------------------------------------
@@ -419,113 +200,6 @@ local function inBoundary(body, vehicle, px, py)
     return true
 end
 
-local function isBlockedAhead(vehicle, d, spread)
-    local body = vehicle.parts.body
-    if not body then return false end
-
-    local vt = BWOFakeVehicle.tab
-    local margin = 0.2
-    local halfW = body.width / 2 + margin
-    local rot = vehicle.rot
-    local dirX, dirY = math.cos(rot), math.sin(rot)
-    local sideX, sideY = -dirY, dirX
-    local pz = vehicle.z or 0
-
-    -- step forward up to distance d
-    for step = 1, math.floor(d) do
-        local cx = vehicle.x + dirX * step
-        local cy = vehicle.y + dirY * step
-
-        -- span across vehicle width
-        for offset = -halfW, halfW, 0.5 do
-            local px = cx + sideX * offset
-            local py = cy + sideY * offset
-            local gx, gy = math.floor(px), math.floor(py)
-
-            local square = getCell():getGridSquare(gx, gy, pz)
-            if square then
-                local zombie = square:getZombie()
-                -- solid obstacle
-                --[[
-                if not square:isFree(false) then
-                    return true
-                end
-                ]]
-                -- zombie
-                if zombie and zombie:isAlive() then
-                    if zombie:getVariableBoolean("Bandit") then
-                        if Bandit.IsHostile(zombie) then
-                            return false -- bandit
-                        else
-                            return true -- friendly
-                        end
-                    end
-                    return false -- zombie
-                end
-                -- player
-                if square:getPlayer() then
-                    return true
-                end
-                -- vehicle
-                if square:getVehicleContainer() then
-                    return true
-                end
-            else
-                return false
-            end
-
-            -- check against FakeVehicles
-            for _, other in ipairs(vt) do
-                if other ~= vehicle then
-                    local dx, dy = other.x - px, other.y - py
-                    if dx * dx + dy * dy < 1.0 then -- within 1 tile radius
-                        return true
-                    end
-                end
-            end
-        end
-    end
-
-    return false 
-end
-
-function getPitch(speed)
-    -- Max speed per gear thresholds (end of gear speed)
-    local maxSpeeds = {8, 16, 28, 44, 64}
-
-    -- Base pitch at start of each gear
-    local basePitches = {0.7, 1.4, 1.6, 1.85, 1.95}
-
-    -- Max pitch at end of each gear
-    local maxPitches = {2.0, 2.1, 2.15, 2.18, 3.2}
-
-    -- Determine current gear based on speed
-    local gear = #maxSpeeds  -- default gear (last)
-    for i, maxSpeed in ipairs(maxSpeeds) do
-        if speed <= maxSpeed then
-            gear = i
-            break
-        end
-    end
-
-    -- Calculate gear start speed
-    local gearStartSpeed = 0
-    if gear > 1 then
-        gearStartSpeed = maxSpeeds[gear - 1]
-    end
-    local gearEndSpeed = maxSpeeds[gear]
-
-    -- Normalize speed within current gear [0..1]
-    local normSpeed = (speed - gearStartSpeed) / (gearEndSpeed - gearStartSpeed)
-    if normSpeed < 0 then normSpeed = 0 end
-    if normSpeed > 1 then normSpeed = 1 end
-
-    -- Interpolate pitch within gear
-    local pitch = basePitches[gear] + normSpeed * (maxPitches[gear] - basePitches[gear])
-
-    return pitch
-end
-
 local function getFrontPosition(vehicle, offset)
     local body = vehicle.parts.body
     local rot = vehicle.rot
@@ -542,396 +216,126 @@ local function getFrontPosition(vehicle, offset)
     return fx, fy, fz
 end
 
-local function pickNextLinkedNode(graph, currentId, previousId, vehicle)
-    local current = graph[currentId]
-    if not (current and current.links) then
-        return nil
-    end
+------------------------------------------------
+-- Updates from the server
+------------------------------------------------
+local function remove(index)
+    local vehicle = BWOFakeVehicle.tab[index]
+    for _, part in pairs(vehicle.parts) do removePart(part, vehicle) end
+    vehicle.emitter:stopAll()
+    vehicle.emitter2:stopAll()
+    table.remove(BWOFakeVehicle.tab, index)
+end
 
-    local candidates = {}
-    for linkedId, _ in pairs(current.links) do
-        if linkedId ~= previousId then
-            table.insert(candidates, linkedId)
+local function onServerCommand(module, command, args)
+    if module ~= "BWOTraffic" or command ~= "Cars" then return end
+    local byId, seen = {}, {}
+    for _, vehicle in ipairs(BWOFakeVehicle.tab) do byId[vehicle.id] = vehicle end
+    for _, data in pairs(args.cars or {}) do
+        seen[data.id] = true
+        local vehicle = byId[data.id]
+        if not vehicle then
+            vehicle = newCar(data.id, data.m, data.x, data.y, data.r)
+            vehicle.index, vehicle.speed = data.i, data.s
+            table.insert(BWOFakeVehicle.tab, vehicle)
+        end
+        for n, id in pairs(data.n) do vehicle.route[data.i + n - 1] = id end
+        local dx, dy = data.x - vehicle.x, data.y - vehicle.y
+        if dx * dx + dy * dy > 100 or vehicle.index > data.i + 2 then
+            -- too far off to hide
+            vehicle.x, vehicle.y, vehicle.rot, vehicle.index = data.x, data.y, data.r, data.i
+            vehicle.ex, vehicle.ey, vehicle.er = 0, 0, 0
+        else
+            vehicle.ex, vehicle.ey, vehicle.er = dx, dy, BWOTraffic.Angle(data.r - vehicle.rot)
+            vehicle.index = math.max(vehicle.index, data.i)
+        end
+        vehicle.speed = data.s
+        vehicle.blocked = data.b
+    end
+    if args.full then
+        for i = #BWOFakeVehicle.tab, 1, -1 do
+            local vehicle = BWOFakeVehicle.tab[i]
+            if not vehicle.own and not seen[vehicle.id] then remove(i) end
         end
     end
+end
 
-    if vehicle and vehicle.rot and vehicle.x and vehicle.y and #candidates > 0 then
-        local headingX = cos(vehicle.rot)
-        local headingY = sin(vehicle.rot)
-        local forwardCandidates = {}
+------------------------------------------------
+-- Every frame
+------------------------------------------------
+local last
 
-        for _, linkedId in ipairs(candidates) do
-            local node = graph[linkedId]
-            if node then
-                local vx = node.x - vehicle.x
-                local vy = node.y - vehicle.y
-                local lenSq = vx * vx + vy * vy
-                if lenSq < 0.0001 then
-                    table.insert(forwardCandidates, linkedId)
+local function hitPeople(vehicle, player)
+    local body = vehicle.parts.body
+    if vehicle.speed <= 1 then return end
+    for id, light in pairs(BanditZombie.CacheLight) do
+        if math.abs(light.x - vehicle.x) < 6 and math.abs(light.y - vehicle.y) < 6 and light.z < 1 and inBoundary(body, vehicle, light.x, light.y) then
+            local chr = BanditZombie.GetInstanceById(id)
+            -- one client owns each NPC; only that one does the damage
+            if chr and chr:isAlive() and BanditUtils.IsController(chr) and chr:getActionStateName() ~= "hitreaction" then
+                if vehicle.speed > 6 then
+                    chr:Hit(BanditCompatibility.InstanceItem("Base.AssaultRifle"), getCell():getFakeZombieForHit(), floor(vehicle.speed * 0.1), false, 1, false)
+                    playSoundVehicle(vehicle, "VehicleHitCharacter")
                 else
-                    local dot = headingX * vx + headingY * vy
-                    if dot >= 0 then
-                        table.insert(forwardCandidates, linkedId)
-                    end
+                    chr:changeState(ZombieOnGroundState.instance())
+                    playSoundVehicle(vehicle, "VehicleRunOverBody")
                 end
             end
         end
-
-        if #forwardCandidates > 0 then
-            candidates = forwardCandidates
-        end
     end
-
-    if #candidates > 0 then
-        return candidates[ZombRand(#candidates) + 1]
+    -- everybody handles being hit on their own computer
+    if vehicle.speed > 6 and not player:getVehicle() and player:getZ() < 1 and not player:isGhostMode()
+        and inBoundary(body, vehicle, player:getX(), player:getY()) and (vehicle.hitAt or 0) < getTimestampMs() then
+        vehicle.hitAt = getTimestampMs() + 1500
+        player:Hit(BanditCompatibility.InstanceItem("Base.AssaultRifle"), getCell():getFakeZombieForHit(), floor(vehicle.speed * 0.1), false, 1, false)
+        player:clearVariable("BumpFallType")
+        player:setBumpType("stagger")
+        player:setBumpFall(true)
+        player:setBumpFallType("pushedBehind")
+        playSoundVehicle(vehicle, "VehicleHitCharacter")
     end
-
-    for linkedId, _ in pairs(current.links) do
-        return linkedId
-    end
-
-    return nil
 end
 
-local function updatePathTarget(vehicle, graph)
-    if not graph then
-        return nil, nil
-    end
-
-    if not vehicle.targetNodeId and BWOUtils.GetNearestDriveNodeId then
-        vehicle.targetNodeId = BWOUtils.GetNearestDriveNodeId(vehicle.x, vehicle.y, graph)
-        vehicle.prevNodeId = nil
-    end
-
-    local target = vehicle.targetNodeId and graph[vehicle.targetNodeId] or nil
-    if not target and BWOUtils.GetNearestDriveNodeId then
-        vehicle.targetNodeId = BWOUtils.GetNearestDriveNodeId(vehicle.x, vehicle.y, graph)
-        vehicle.prevNodeId = nil
-        target = vehicle.targetNodeId and graph[vehicle.targetNodeId] or nil
-    end
-
-    if not target then
-        return nil, nil
-    end
-
-    local dx = target.x - vehicle.x
-    local dy = target.y - vehicle.y
-    local distSq = dx * dx + dy * dy
-    local approachDist = math.sqrt(distSq)
-    local curveAngle = 0
-
-    local nextId = pickNextLinkedNode(graph, vehicle.targetNodeId, vehicle.prevNodeId, vehicle)
-    if nextId then
-        local nextNode = graph[nextId]
-        if nextNode then
-            local nextDx = nextNode.x - target.x
-            local nextDy = nextNode.y - target.y
-            local approachLen = math.sqrt(dx * dx + dy * dy)
-            local exitLen = math.sqrt(nextDx * nextDx + nextDy * nextDy)
-            if approachLen > 0.0001 and exitLen > 0.0001 then
-                local dot = (dx * nextDx) + (dy * nextDy)
-                local ratio = clamp(dot / (approachLen * exitLen), -1, 1)
-                curveAngle = math.acos(ratio)
-            end
-        end
-    end
-
-    -- When a waypoint is reached, continue to the next linked waypoint.
-    if distSq < (TURN_EARLY_DISTANCE * TURN_EARLY_DISTANCE) then
-        local currentId = vehicle.targetNodeId
-        vehicle.prevNodeId = currentId
-        if nextId then
-            vehicle.targetNodeId = nextId
-            target = graph[nextId] or target
-        end
-    end
-
-    return target.x, target.y, approachDist, curveAngle
-end
-
-local function isAnyPlayerClose(vehicle, players)
-    for _, player in ipairs(players) do
-        local dx = player:getX() - vehicle.x
-        local dy = player:getY() - vehicle.y
-        local distSq = dx * dx + dy * dy
-        if distSq < (PLAYER_CLOSE_DISTANCE * PLAYER_CLOSE_DISTANCE) then
-            return true
-        end
-    end
-
-    return false
-end
-------------------------------------------------
--- Vehicle manager
-------------------------------------------------
-local function manageVehicles(ticks)
-    --- if not isIngameState() or isServer() then return end
-
+local function onTick()
+    local now = getTimestampMs()
+    local dt = last and math.min((now - last) / 1000, 0.25) or 0
+    last = now
+    local player = getSpecificPlayer(0)
+    local graph = BWOUtils.GetDriveGraph()
+    if not player or not graph then return end
     local cell = getCell()
-    local volume = getSoundManager():getSoundVolume()
-    local fakeItem = BanditCompatibility.InstanceItem("Base.AssaultRifle")
-    local fakeZombie = cell:getFakeZombieForHit()
-    local fakeVehicle = BaseVehicle.new(cell)
-    local zombieList = BanditZombie.CacheLight
-    local vehicleList = BWOFakeVehicle.tab
-    local players = BWOUtils.GetAllPlayers()
-    local graph = BWONavigation and BWONavigation.drive
-    local multiplier = getGameTime():getMultiplier() * 0.005
-    local removeIndices = {}
+    local px, py = player:getX(), player:getY()
 
-    for idx, vehicle in ipairs(vehicleList) do
-        local body = vehicle.parts.body
-        local isAnyPlayerClose = isAnyPlayerClose(vehicle, players)
-        if body then
-            ------------------------------------------------
-            -- PATH FOLLOWING
-            ------------------------------------------------
-            local blockedAhead = isBlockedAhead(vehicle, 9, 2)
-            if blockedAhead then
-                vehicle.blockedTicks = (vehicle.blockedTicks or 0) + 1
-            else
-                vehicle.blockedTicks = 0
-            end
-
-            if vehicle.blockedTicks >= BLOCKED_REMOVE_TICKS then
-                table.insert(removeIndices, idx)
-            end
-
-            local targetSpeed = vehicle.originalSpeed or vehicle.cruiseSpeed or 15
-
-            local tx, ty, waypointDist, curveAngle = updatePathTarget(vehicle, graph)
-
-            if tx and ty then
-                local dx, dy = tx - vehicle.x, ty - vehicle.y
-
-                local targetAngle = normalizeAngle(math.atan2(dy, dx))
-                local currentRot = normalizeAngle(vehicle.rot)
-                local angleDiff = normalizeAngle(targetAngle - currentRot)
-
-                local maxSteer = 0.6
-                local steerGain = 2.8
-                local desiredSteer = clamp(angleDiff * steerGain, -maxSteer, maxSteer)
-                vehicle.steer = desiredSteer
-
-                if blockedAhead then
-                    targetSpeed = 0
-                    if vehicle.speed > 3 then
-                        playSoundVehicle(vehicle, "VehicleHandBrake") -- VehicleHandBrakeChunky
-                    end
-                    playSoundVehicle2(vehicle, "BWOCarHorn")
-                else
-                    local originalSpeed = vehicle.originalSpeed or vehicle.cruiseSpeed or 15
-                    local minTurnSpeed = 15
-                    local ninety = ONE_PI * 0.5
-
-                    if waypointDist and waypointDist > BREAK_EARLY_DISTANCE then
-                        targetSpeed = originalSpeed
-                    else
-                        local turnAngle = curveAngle or 0
-                        if turnAngle >= ninety then
-                            targetSpeed = minTurnSpeed
-                        else
-                            local ratio = turnAngle / ninety
-                            targetSpeed = originalSpeed - (originalSpeed - minTurnSpeed) * ratio
-                        end
-                    end
-                end
-            else
-                vehicle.steer = 0
-                if blockedAhead then
-                    targetSpeed = 0
-                else
-                    targetSpeed = vehicle.originalSpeed or vehicle.cruiseSpeed or 15
-                end
-            end
-
-            local currentSpeed = vehicle.speed or 0
-            if currentSpeed < targetSpeed then
-                vehicle.speed = math.min(currentSpeed + ACCELERATION_STEP, targetSpeed)
-            elseif currentSpeed > targetSpeed then
-                vehicle.speed = math.max(currentSpeed - BRAKING_STEP, targetSpeed)
-            else
-                vehicle.speed = targetSpeed
-            end
-
-            ------------------------------------------------
-            -- ENGINE SOUND
-            ------------------------------------------------
-
-            -- playSoundVehicleEngine(vehicle)
-
-            ------------------------------------------------
-            -- LIGHT MANAGEMENT
-            ------------------------------------------------
-            if isAnyPlayerClose then
-                for i = 1, 4 do
-                    local lx, ly, lz = getFrontPosition(vehicle, i * i + 2)
-
-                    local lightSource = IsoLightSource.new(lx, ly, lz, LIGHT_COLOR.r, LIGHT_COLOR.g, LIGHT_COLOR.b, i * i, 1)
-                    if lightSource then
-                        cell:addLamppost(lightSource)
-                    end
-                end
-            end
-
-            ------------------------------------------------
-            -- MOVEMENT INTEGRATION
-            ------------------------------------------------
-            local step = vehicle.speed * multiplier
-            local wheelbase = math.max(body.wheelbase or 3, 0.01)
-            local steer = clamp(vehicle.steer or 0, -0.75, 0.75)
-            vehicle.rot = (vehicle.rot + (step / wheelbase) * math.tan(steer)) % TWO_PI
-            --vehicle.rot = round(vehicle.rot, 2)
-
-            vehicle.x = vehicle.x + step * cos(vehicle.rot)
-            vehicle.y = vehicle.y + step * sin(vehicle.rot)
-            -- vehicle.x = round(vehicle.x, 6)
-            -- vehicle.y = round(vehicle.y, 6)
-
-            ------------------------------------------------
-            -- UPDATE PARTS
-            ------------------------------------------------
-            for _, part in pairs(vehicle.parts) do
-                if isAnyPlayerClose then
-                    updatePart(part, vehicle, isAnyPlayerClose)
-                else
-                    removePart(part, vehicle)
-                end
-            end
-
-            ------------------------------------------------
-            -- COLLISIONS (BODY ONLY)
-            ------------------------------------------------
-            if isAnyPlayerClose then
-                for id, chr in pairs(zombieList) do
-                    if inBoundary(body, vehicle, chr.x, chr.y) then
-                        local chr = BanditZombie.GetInstanceById(chr.id)
-                        if chr and chr:isAlive() and chr:getActionStateName() ~= "hitreaction" then
-                            -- 
-                            if vehicle.speed > 6 then
-                                local dmg = math.floor(vehicle.speed * 0.1)
-                                chr:Hit(fakeItem, fakeZombie, dmg, false, 1, false)
-                                vehicle.speed = vehicle.speed * 0.8
-
-                                playSoundVehicle(vehicle, "VehicleHitCharacter")
-                            elseif vehicle.speed > 1 then
-                                chr:changeState(ZombieOnGroundState.instance())
-                                playSoundVehicle(vehicle, "VehicleRunOverBody")
-                            end
-                            --chr:Hit(fakeVehicle, vehicle.speed, false, -4, -4)
-                            
-
-
-                            --[[
-                            local square = chr:getSquare()
-
-                            if square and square:getChunk() then
-                                local item = BanditCompatibility.InstanceItem("Base.PipeBomb")
-                                item:setExplosionPower(10)
-                                item:setTriggerExplosionTimer(0)
-                                item:setAttackTargetSquare(square)
-
-                                local trap = IsoTrap.new(nil, item, cell, square)
-                                trap:triggerExplosion(false)
-                            end]]
-                        end
-                    end
-                end
-
-                for _, player in ipairs(players) do
-                    if inBoundary(body, vehicle, player:getX(), player:getY()) then
-                        if vehicle.speed > 6 then
-                            local dmg = math.floor(vehicle.speed * 0.1)
-                            player:Hit(fakeItem, fakeZombie, dmg, false, 1, false)
-                            vehicle.speed = vehicle.speed * 0.8
-                            player:clearVariable("BumpFallType")
-                            player:setBumpType("stagger")
-                            player:setBumpFall(true)
-                            player:setBumpFallType("pushedBehind")
-                        end
-                    end
-                end
-            end
+    for _, vehicle in ipairs(BWOFakeVehicle.tab) do
+        -- stop for this player at once, without waiting for the server
+        local blocked = vehicle.blocked or (not player:getVehicle() and BWOTraffic.InFront(vehicle, px, py, 0.4, 6))
+        if blocked then
+            if vehicle.speed > 3 then playSoundVehicle(vehicle, "VehicleHandBrake") end
+            playSoundVehicle2(vehicle, "BWOCarHorn")
         end
-    end
+        if vehicle.own then BWOTraffic.Extend(vehicle, graph, 6) end
+        BWOTraffic.Move(vehicle, graph, dt, blocked)
 
-    for i = #removeIndices, 1, -1 do
-        local idx = removeIndices[i]
-        local vehicle = vehicleList[idx]
-        if vehicle then
-            if vehicle.parts then
-                for _, part in pairs(vehicle.parts) do
-                    if part._obj then
-                        local oldSquare = getCell():getGridSquare(part._gx, part._gy, part._gz)
-                        if oldSquare then
-                            oldSquare:removeWorldObject(part._obj)
-                            part._obj = nil
-                            part._item = nil
-                        end
-                    end
-                end
-            end
+        -- drift to where the server has the car
+        local share = math.min(1, dt * 2.5)
+        vehicle.x, vehicle.ex = vehicle.x + vehicle.ex * share, vehicle.ex * (1 - share)
+        vehicle.y, vehicle.ey = vehicle.y + vehicle.ey * share, vehicle.ey * (1 - share)
+        vehicle.rot, vehicle.er = (vehicle.rot + vehicle.er * share) % (math.pi * 2), vehicle.er * (1 - share)
 
-            if vehicle.ls then
-                for _, lightSource in pairs(vehicle.ls) do
-                    if lightSource then
-                        cell:removeLamppost(lightSource)
-                    end
-                end
-            end
-            table.remove(vehicleList, idx)
+        local dx, dy = px - vehicle.x, py - vehicle.y
+        local close = dx * dx + dy * dy < PLAYER_CLOSE_DISTANCE * PLAYER_CLOSE_DISTANCE
+        for _, part in pairs(vehicle.parts) do
+            if close then updatePart(part, vehicle) else removePart(part, vehicle) end
         end
-    end
-
-    fakeItem = nil
-    fakeZombie = nil
-end
-
-Events.OnTick.Remove(manageVehicles)
-Events.OnTick.Add(manageVehicles)
-
--- cars on the road: the sandbox number by day, a third at night, none from the outbreak on
-local function getExpectedPopulation()
-    if (BWOGMD.Get().general.wa or 0) >= BWOWeek.OUTBREAK then return 0 end
-    local max = BWOWeek.Option("TrafficCars", 14)
-    local hour = getGameTime():getHour()
-    if hour < 6 or hour >= 22 then return math.ceil(max / 3) end
-    return max
-end
-
--- takes away one car that no player is near
-local function removeFarVehicle(vehicleList)
-    local players = BWOUtils.GetAllPlayers()
-    for idx, vehicle in ipairs(vehicleList) do
-        if not isAnyPlayerClose(vehicle, players) then
-            for _, part in pairs(vehicle.parts) do removePart(part, vehicle) end
-            table.remove(vehicleList, idx)
-            return
+        if close then
+            for i = 1, 4 do
+                local lx, ly, lz = getFrontPosition(vehicle, i * i + 2)
+                cell:addLamppost(IsoLightSource.new(lx, ly, lz, LIGHT_COLOR.r, LIGHT_COLOR.g, LIGHT_COLOR.b, i * i, 1))
+            end
+            hitPeople(vehicle, player)
         end
     end
 end
 
-local function manageVehiclePopulation()
-    local expectedPopulation = getExpectedPopulation()
-    local spawnOptions = BWOFakeVehicle.spawnOptions
-    local vehicleList = BWOFakeVehicle.tab
-    local currentPopulation = #vehicleList
-    if currentPopulation < expectedPopulation then
-        local option = BanditUtils.Choice(spawnOptions)
-
-        local vehicle = {
-            startX = option.spawnX,
-            startY = option.spawnY,
-            cruiseSpeed = option.cruiseSpeed,
-            startRot = option.startRot,
-            parts = BWOFakeVehicleParts.InstanceParts(option.templateFunc, option.bodyItemType),
-        }
-
-        BWOFakeVehicle.Add(vehicle)
-    elseif currentPopulation > expectedPopulation then
-        removeFarVehicle(vehicleList)
-    end
-end
-
-Events.EveryOneMinute.Remove(manageVehiclePopulation)
-Events.EveryOneMinute.Add(manageVehiclePopulation)
+Events.OnServerCommand.Add(onServerCommand)
+Events.OnTick.Add(onTick)
