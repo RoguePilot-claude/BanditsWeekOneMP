@@ -172,7 +172,7 @@ local function onMenu(playerNum, context, worldobjects, test)
         menu:addOption("Go your own way", player, BWOTalk.Leave, id)
     elseif program == "Active" then
         menu:addOption("Sorry about that", player, BWOTalk.Apologise, id)
-    elseif not brain.masterName and BWOWeek.CivilianPrograms[program] then
+    elseif not brain.masterName and (program == "Survivor" or BWOWeek.CivilianPrograms[program]) then
         menu:addOption("Follow me", player, BWOTalk.Follow, id)
     end
     for _, topic in ipairs(BWOTalk.topics) do menu:addOption(topic[1], player, BWOTalk.Topic, id, topic) end

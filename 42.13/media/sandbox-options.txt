@@ -25,6 +25,16 @@ option BanditsWeekOneMP.EmergencyServices = {
     page = BanditsWeekOneMP, translation = BanditsWeekOneMP.EmergencyServices,
 }
 
+option BanditsWeekOneMP.SurvivorsPopMultiplier = {
+    type = double, min = 0, max = 4, default = 1,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.SurvivorsPopMultiplier,
+}
+
+option BanditsWeekOneMP.NuclearWinter = {
+    type = boolean, default = true,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.NuclearWinter,
+}
+
 option BanditsWeekOneMP.TrafficCars = {
     type = integer, min = 0, max = 32, default = 14,
     page = BanditsWeekOneMP, translation = BanditsWeekOneMP.TrafficCars,
