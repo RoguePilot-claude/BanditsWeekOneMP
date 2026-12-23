@@ -1,3 +1,5 @@
+if isClient() then return end
+
 require "Farming/SFarmingSystem"
 
 SFarmingSystem.destroyPlant = function(square)
