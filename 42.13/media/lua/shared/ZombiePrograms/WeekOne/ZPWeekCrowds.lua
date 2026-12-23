@@ -20,5 +20,5 @@ local function crowd(anims, sounds)
     return program
 end
 
-ZombiePrograms.Party = crowd({"Dance1", "Dance2", "Dance3", "Dance4", "Talk1", "Talk3"})
-ZombiePrograms.Protester = crowd({"Talk1", "Talk2", "Talk4", "Talk5", "Talk6"}, "REACTCRIME")
+ZombiePrograms.Party = crowd({"Dance1", "Dance2", "Dance3", "Dance4", "DanceHipHop3", "DanceRaiseTheRoof", "DanceShuffling", "DanceHouseDancing", "Talk1", "Talk3"})
+ZombiePrograms.Protester = crowd({"Protest1", "Protest2", "Protest3", "Protest1", "Talk5"}, "REACTCRIME")
