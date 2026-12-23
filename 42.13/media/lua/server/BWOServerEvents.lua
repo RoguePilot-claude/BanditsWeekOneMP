@@ -444,6 +444,8 @@ BWOServerEvents.SpawnGroup = function(params)
     if hostile == nil then
         local clan = BanditCustom.ClanGet(cid)
         hostile = not (clan and clan.spawn and clan.spawn.friendly)
+        -- this mod uses the clan of one of the gangs for friendly people as well
+        if cid == Bandit.clanMap.CriminalBlack and program == "Bandit" then hostile = true end
     end
     if cid == Bandit.clanMap.ArmyGreen or cid == Bandit.clanMap.ArmyGreenMask then
         size = size * BWOWeek.Option("ArmyPopMultiplier", 1)
