@@ -43,6 +43,8 @@ BWOWitness.CheckFriendlyFire = function(bandit, attacker)
 
     local x, y = bandit:getX(), bandit:getY()
     local helpers = 0
+    local witnessed = false
+    local law = isLaw(victim)
     for id, witness in pairs(BanditZombie.CacheLightB) do
         local actor = BanditZombie.Cache[id]
         local brain = actor and BanditBrain.Get(actor)
@@ -51,6 +53,7 @@ BWOWitness.CheckFriendlyFire = function(bandit, attacker)
             local name = brain.program.name
             local dx, dy = witness.x - x, witness.y - y
             if isVictim or (dx * dx + dy * dy < BWOWitness.radius ^ 2 and actor:CanSee(attacker)) then
+                if not isVictim then witnessed = true end
                 if isLaw(brain) or lawPrograms[name] then
                     change(actor, brain, "Police", true)
                     Bandit.Say(actor, "SPOTTED")
@@ -71,6 +74,7 @@ BWOWitness.CheckFriendlyFire = function(bandit, attacker)
             end
         end
     end
+    sendClientCommand(attacker, "BWOEmergency", "Crime", {x = x, y = y, witnessed = witnessed, law = law})
 end
 
 local function install()

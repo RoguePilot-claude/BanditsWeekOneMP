@@ -4,6 +4,7 @@ require "BWOUtils"
 require "BWOWeek"
 require "BWOStreets"
 require "BWOInhabitants"
+require "BWOEmergency"
 
 -- Server side of the full week: population, outbreak and nuke damage over time.
 BWOWeekServer = BWOWeekServer or {}
@@ -70,7 +71,7 @@ end
 
 -- event groups leave after a while, but never while a player can see them; residents stay
 -- hours each program lives for
-BWOWeekServer.lifetime = {Party = 4, Entertainer = 8, Protester = 8, Patrol = 10, Police = 12, RiotPolice = 8, Shahid = 3, Bandit = 12, Walker = 12, Runner = 12, Inhabitant = 24, Active = 12}
+BWOWeekServer.lifetime = {Party = 4, Entertainer = 8, Protester = 8, Patrol = 10, Police = 12, RiotPolice = 8, Shahid = 3, Bandit = 12, Walker = 12, Runner = 12, Inhabitant = 24, Active = 12, Medic = 3, Fireman = 3}
 
 BWOWeekServer.Cleanup = function()
     local now = getGameTime():getWorldAgeHours()
@@ -185,6 +186,7 @@ BWOWeekServer.Minute = function()
     BWOPlaceEvents.Process()
     BWOStreets.Update(wa)
     BWOInhabitants.Update(wa)
+    BWOEmergency.Minute()
     if getGameTime():getMinutes() % 10 == 0 then BWOWeekServer.Cleanup() end
 end
 
