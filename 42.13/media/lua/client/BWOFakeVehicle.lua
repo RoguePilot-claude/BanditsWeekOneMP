@@ -29,11 +29,6 @@ function BWOFakeVehicle.Add(params)
     table.insert(BWOFakeVehicle.tab, car)
 end
 
-local function round(num, decimals)
-    local mult = 10 ^ decimals
-    return floor(num * mult + 0.5) / mult
-end
-
 local function playSoundVehicle(vehicle, soundName)
     vehicle.emitter:setPos(vehicle.x, vehicle.y, vehicle.z)
     if not vehicle.emitter:isPlaying(soundName) then
@@ -61,102 +56,125 @@ local function transformPart(part, vehicle)
     return wx, wy, wz
 end
 
-local function removePart(part, vehicle)
-    if part._obj then
-        local oldSquare = getCell():getGridSquare(part._gx, part._gy, part._gz)
-        if oldSquare then
-            oldSquare:removeWorldObject(part._obj)
-            part._obj = nil
-            part._item = nil
-        end
+------------------------------------------------
+-- The game draws an item from a picture that it makes once for every angle, and draws nothing at
+-- all until that picture is ready. So a part that turns to a new angle keeps its old picture for a
+-- moment, while a second copy at the new angle gets its picture made; then the copies swap.
+------------------------------------------------
+local ANGLE_STEP = 4          -- degrees between two pictures
+local PICTURE_MS, PICTURE_TICKS = 120, 5
+local pictures = {}           -- angles that are ready, for each item type and zoom
+local ticks = 0
+
+local function takeAway(copy)
+    if copy and copy.obj then
+        local square = getCell():getGridSquare(copy.gx, copy.gy, copy.gz)
+        if square then square:removeWorldObject(copy.obj) end
+        copy.obj = nil
     end
+end
+
+local function removePart(part, vehicle)
+    takeAway(part._front)
+    takeAway(part._back)
+    part._turning = nil
+end
+
+local function newCopy(part)
+    local item = BanditCompatibility.InstanceItem(part.itemType)
+    if not item then return nil end
+    item:setWorldXRotation(part.xrot or 0)
+    item:setWorldYRotation(part.yrot or 0)
+    return {item = item}
+end
+
+local function setAngle(copy, angle)
+    copy.angle = angle
+    copy.item:setWorldZRotation(angle)
+end
+
+-- the copy keeps its item from tile to tile, so its model does not have to load again
+local function putCopy(copy, square, gx, gy, gz, offX, offY, offZ)
+    if copy.obj and (copy.gx ~= gx or copy.gy ~= gy or copy.gz ~= gz) then takeAway(copy) end
+    if not copy.obj then
+        square:AddWorldInventoryItem(copy.item, offX, offY, offZ, false)
+        copy.obj = copy.item:getWorldItem()
+        copy.gx, copy.gy, copy.gz = gx, gy, gz
+    end
+    if not copy.obj then return end
+    copy.obj:setOffX(offX)
+    copy.obj:setOffY(offY)
+    copy.obj:setOffZ(offZ)
+    copy.obj:update()
+end
+
+-- pictures are only made for things that are on the screen
+local function isOnScreen(x, y, z)
+    local core = getCore()
+    local zoom = core:getZoom(0)
+    local sx, sy = isoToScreenX(0, x, y, z), isoToScreenY(0, x, y, z)
+    return sx > 0 and sy > 0 and sx < core:getScreenWidth() and sy < core:getScreenHeight(), zoom
+end
+
+local function angleBetween(a, b)
+    local d = math.abs(a - b) % 360
+    return d > 180 and 360 - d or d
 end
 
 ------------------------------------------------
 -- Update a single part (spawn/move/rotate)
 ------------------------------------------------
 local function updatePart(part, vehicle)
-    local wx_raw, wy_raw, wz_raw = transformPart(part, vehicle)
-
-    -- integer square pos (stable carry method)
-    local gx = floor(wx_raw)
-    local gy = floor(wy_raw)
-    local gz = floor(wz_raw)
-
+    local wx, wy, wz = transformPart(part, vehicle)
+    local gx, gy, gz = floor(wx), floor(wy), floor(wz)
     local square = getCell():getGridSquare(gx, gy, gz)
-    if not square then 
-        return 
+    if not square then return end
+    local offX, offY, offZ = wx - gx, wy - gy, wz - gz
+
+    local wanted = (90 + deg(vehicle.rot + (part.steerRot and vehicle.steer or 0)) + (part.zrot or 0)) % 360
+    local angle = (floor(wanted / ANGLE_STEP + 0.5) * ANGLE_STEP) % 360
+
+    local front = part._front
+    if not front then
+        front = newCopy(part)
+        if not front then return end
+        setAngle(front, angle)
+        part._front = front
     end
 
-    local offX = round(wx_raw - gx, 2)
-    local offY = round(wy_raw - gy, 2)
-    local offZ = round(wz_raw - gz, 2)
+    local visible, zoom = isOnScreen(wx, wy, wz)
+    -- close up, the game can use a second, sharper set of pictures
+    local key = part.itemType .. (zoom < 0.75 and "+" or "")
+    local ready = pictures[key]
+    if not ready then ready = {}; pictures[key] = ready end
+    local now = getTimestampMs()
 
-    local offX = wx_raw - gx
-    local offY = wy_raw - gy
-    local offZ = wz_raw - gz
-
-    -- force into [0,1)
-    if offX < 0 then gx, offX = gx - 1, offX + 1 end
-    if offY < 0 then gy, offY = gy - 1, offY + 1 end
-    if offZ < 0 then gz, offZ = gz - 1, offZ + 1 end
-    if offX > 1 then gx, offX = gx + 1, offX - 1 end
-    if offY > 1 then gy, offY = gy + 1, offY - 1 end
-    if offZ > 1 then gz, offZ = gz + 1, offZ - 1 end
-
-    -- detect square change
-    if part._gx ~= gx or part._gy ~= gy or part._gz ~= gz then
-        if part._obj then
-            local oldSquare = getCell():getGridSquare(part._gx, part._gy, part._gz)
-            if oldSquare then
-                oldSquare:removeWorldObject(part._obj)
-                part._obj = nil
-                part._item = nil
+    if part._turning then
+        -- the time only counts while the new picture is really being drawn
+        if not visible then
+            part._turning.at, part._turning.tick = now, ticks
+        elseif now - part._turning.at >= PICTURE_MS and ticks - part._turning.tick >= PICTURE_TICKS then
+            ready[part._back.angle] = true
+            part._front, part._back = part._back, front
+            takeAway(part._back)
+            front = part._front
+            part._turning = nil
+        end
+    -- a little slack, so that a car between two angles does not jump back and forth
+    elseif angle ~= front.angle and angleBetween(wanted, front.angle) > ANGLE_STEP * 0.7 then
+        if ready[angle] or not visible then
+            setAngle(front, angle)
+        else
+            part._back = part._back or newCopy(part)
+            if part._back then
+                setAngle(part._back, angle)
+                part._turning = {at = now, tick = ticks}
             end
         end
     end
 
-    if not part._obj or not part._item then
-        local partSquare = getCell():getGridSquare(gx, gy, gz) or square
-        -- every part owns one item and keeps it, so its model does not have to load again on every
-        -- tile, and two cars never share a wheel
-        part._item = part._item or part._keep or BanditCompatibility.InstanceItem(part.itemType)
-        part._keep = part._item
-        partSquare:AddWorldInventoryItem(part._item, offX, offY, offZ, false)
-        part._obj = part._item:getWorldItem()
-        part._gx, part._gy, part._gz = gx, gy, gz
-    end
-
-    local obj, item = part._obj, part._item
-    if not (obj and item) then 
-        return 
-    end
-
-    -- Apply offsets (no quantize, just stable carry)
-    obj:setOffX(offX)
-    obj:setOffY(offY)
-    obj:setOffZ(offZ)
-
-    -- Rotations
-    item:setWorldXRotation(part.xrot or 0)
-    item:setWorldYRotation(part.yrot or 0)
-
-    local visualRot = vehicle.rot 
-    local visualSteer = part.steerRot and vehicle.steer or 0
-
-    local angleDeg = deg(visualRot + visualSteer)
-    if part.zrot then
-        angleDeg = angleDeg + part.zrot
-    end
-    angleDeg = round(angleDeg, 0)
-
-    local gameRot = (90 + angleDeg) % 360
-    if gameRot == 360 then gameRot = 0 end
-    item:setWorldZRotation(gameRot)
-    -- item:setWorldZRotation(gameRot)
-
-    obj:update()
-
+    putCopy(front, square, gx, gy, gz, offX, offY, offZ)
+    if part._turning then putCopy(part._back, square, gx, gy, gz, offX, offY, offZ) end
 end
 
 ------------------------------------------------
@@ -300,6 +318,7 @@ local function onTick()
     local now = getTimestampMs()
     local dt = last and math.min((now - last) / 1000, 0.25) or 0
     last = now
+    ticks = ticks + 1
     local player = getSpecificPlayer(0)
     local graph = BWOUtils.GetDriveGraph()
     if not player or not graph then return end

@@ -244,6 +244,9 @@ BWOServerEvents.FinalSolution = function(params)
     if not BWOWeek.Option("EventFinalSolution", true) then return end
     local gmd = BWOGMD.Get()
     if not gmd.nukes or #gmd.nukes == 0 then return end
+    -- from here on the launch computer is useless
+    gmd.general.launched = true
+    BWOGMD.Transmit()
 
     sendAll("PlayerSound", {sound = "BWOMusicOutro"})
     local sequence = {{{"WeatherStorm", {len = 1440}}, 1000}}
@@ -263,6 +266,29 @@ BWOServerEvents.FinalSolution = function(params)
         end
     end
     BWOEventGenerator.AddSequence(sequence)
+end
+
+-- somebody used the launch computer in the military base in time
+BWOServerEvents.StopNukes = function(params)
+    if not BWOWeek.CanStopNukes() then return end
+    local gmd = BWOGMD.Get()
+    gmd.nukes = {}
+    gmd.general.nukesStopped = true
+    BWOGMD.Transmit()
+    print("[BWO] launch sequence disabled by a player")
+    sendAll("NukesStopped", {name = params.name})
+end
+
+local function onClientCommand(module, command, player, args)
+    if module ~= "BWOWeek" or command ~= "StopNukes" then return end
+    if player:isAlive() and BWOWeek.AtLaunchComputer(player:getX(), player:getY(), player:getZ(), 4) then
+        BWOServerEvents.StopNukes({name = player:getUsername()})
+    end
+end
+
+if isServer() then
+    Events.OnClientCommand.Remove(onClientCommand)
+    Events.OnClientCommand.Add(onClientCommand)
 end
 
 -- params: x, y, r

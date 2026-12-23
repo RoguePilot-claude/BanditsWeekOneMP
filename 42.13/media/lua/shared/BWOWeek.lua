@@ -42,6 +42,21 @@ end
 
 BWOWeek.CivilianPrograms = {Resident = true, Civilian = true, Universal = true, Homeless = true, HipHop = true, Party = true, Entertainer = true, Walker = true, Runner = true, Inhabitant = true, Active = true, Medic = true, Fireman = true}
 
+-- the computer in the control room under the military base (same place as in the solo mod)
+BWOWeek.LAUNCH = {x = 5556, y = 12446, z = -16}
+
+BWOWeek.AtLaunchComputer = function(x, y, z, range)
+    local at = BWOWeek.LAUNCH
+    return math.floor(z) == at.z and math.abs(x - at.x) <= range and math.abs(y - at.y) <= range
+end
+
+-- true while there are bombs and they have not been launched yet
+BWOWeek.CanStopNukes = function()
+    local gmd = BWOGMD.Get()
+    if not BWOWeek.Option("EventFinalSolution", true) then return false end
+    return gmd.general ~= nil and not gmd.general.launched and not gmd.general.nuked and gmd.nukes ~= nil and #gmd.nukes > 0
+end
+
 BWOWeek.InNuke = function(x, y)
     local gmd = BWOGMD.Get()
     if not gmd.general or not gmd.general.nuked then return false end

@@ -589,6 +589,12 @@ BWOMenu.JukeboxOptions = function(player, square, option)
     end
 end
 
+BWOMenu.StopNukes = function(player, square)
+    if luautils.walkAdj(player, square) then
+        ISTimedActionQueue.add(TAStopNukes:new(player))
+    end
+end
+
 BWOMenu.PayCart = function(player, square)
     if luautils.walkAdj(player, square) then
         ISTimedActionQueue.add(TAPayCart:new(player))
@@ -630,6 +636,10 @@ function BWOMenu.WorldContextMenuPre(playerID, context, worldobjects, test)
         local player = players[j]
         local name = player:getUsername()
         print (name)
+    end
+
+    if square:getX() == BWOWeek.LAUNCH.x and BWOWeek.AtLaunchComputer(square:getX(), square:getY(), square:getZ(), 1) and BWOWeek.CanStopNukes() then
+        context:addOption("Disable Launch Sequence", player, BWOMenu.StopNukes, square)
     end
 
     local trash = nil
