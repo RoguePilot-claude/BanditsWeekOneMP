@@ -70,6 +70,7 @@ Bandit.clanMap.KentuckianFinest = "6e10d15d-1dd3-4169-8eb7-2d9747812bfe"
 -- bandits
 Bandit.clanMap.Biker = "f3ad89be-9368-4df7-a63b-0c315a96f23b"
 Bandit.clanMap.CriminalWhite = "8736f2bd-3b08-4ae3-b5f2-1d6a3225e892"
+Bandit.clanMap.CriminalBlack = "eacda00e-6f8f-4afa-a813-f847d54720d8"
 Bandit.clanMap.CriminalClassy = "d6c3c644-42e7-466a-8ce4-c002ad29dd50"
 Bandit.clanMap.BanditSpike = "72fbcd15-a81b-476a-8c25-1b2caea694de"
 Bandit.clanMap.BanditStrong = "bbe0c8c9-1135-4ced-abd2-73807e166a1e"

@@ -26,11 +26,8 @@ ZombiePrograms.Civilian.Main = function(bandit)
     local minute = gameTime:getMinutes()
 
     if room then
-        local opts = {distLimit=10, charId=id}
-        local seat, dist = BWOInteractables.FindClosest({"Chair", "Couch"}, {x=bx, y=by, z=bz}, opts)
+        local seat = BWOInteractables.Find(bandit, "sittable", 100, false)
         if seat then
-            local line = "civ id: " .. id .. " got seat: " .. seat.x .. ", " .. seat.y .. ", " .. seat.z
-            bandit:addLineChatElement(line, 0.2, 0.8, 0.1)
             local task = {action="SitInChair", anim="SitInChairTalk", x=seat.x, y=seat.y, z=seat.z, facing=seat.f, time=1000}
             local subTasks = BanditPrograms.GoAndDo(bandit, seat, task)
             if #subTasks > 0 then

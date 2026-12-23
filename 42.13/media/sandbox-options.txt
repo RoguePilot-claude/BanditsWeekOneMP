@@ -1,3 +1,51 @@
 VERSION = 1,
 
+option BanditsWeekOneMP.ArmyPopMultiplier = {
+    type = double, min = 0, max = 4, default = 1,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.ArmyPopMultiplier,
+}
 
+option BanditsWeekOneMP.BanditsPopMultiplier = {
+    type = double, min = 0, max = 4, default = 1,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.BanditsPopMultiplier,
+}
+
+option BanditsWeekOneMP.HordeMultiplier = {
+    type = double, min = 0, max = 4, default = 1,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.HordeMultiplier,
+}
+
+option BanditsWeekOneMP.MaxGroupSize = {
+    type = integer, min = 1, max = 100, default = 30,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.MaxGroupSize,
+}
+
+option BanditsWeekOneMP.EventFinalSolution = {
+    type = boolean, default = true,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.EventFinalSolution,
+}
+
+option BanditsWeekOneMP.EventBoeing = {
+    type = boolean, default = true,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.EventBoeing,
+}
+
+option BanditsWeekOneMP.EventStrafe = {
+    type = boolean, default = true,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.EventStrafe,
+}
+
+option BanditsWeekOneMP.EventBombing = {
+    type = boolean, default = true,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.EventBombing,
+}
+
+option BanditsWeekOneMP.EventGas = {
+    type = boolean, default = true,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.EventGas,
+}
+
+option BanditsWeekOneMP.EventArson = {
+    type = boolean, default = true,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.EventArson,
+}

@@ -23,8 +23,8 @@ local function everyOneMinute(player)
     end
 end
 
--- Events.EveryOneMinute.Remove(everyOneMinute)
--- Events.EveryOneMinute.Add(everyOneMinute)
+Events.EveryOneMinute.Remove(everyOneMinute)
+Events.EveryOneMinute.Add(everyOneMinute)
 
 local UITextHandle
 

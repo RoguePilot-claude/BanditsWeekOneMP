@@ -173,7 +173,7 @@ local processSquare = function(square)
                 end
 
                 if register then
-                    BWOLights.Add(x, y, z, {oscillator = 20})
+                    if BWOLights then BWOLights.Add(x, y, z, {oscillator = 20}) end
                     break
                 end
             end

@@ -3,6 +3,9 @@ require "BWOGMD"
 require "BWOServerEvents"
 require "Scenarios/SDayOne"
 require "Scenarios/SFull"
+require "BWOServerEventsWeek"
+require "BWOPlaceEvents"
+require "BWOWeekServer"
 
 BWOEventGenerator = BWOEventGenerator or {}
 
@@ -34,16 +37,44 @@ end
 
 -- reads the schedule to see if it's the right moment to manage a sequence
 local function sequenceProcessor()
-    local gametime = getGameTime()
-    local minute = gametime:getMinutes()
-    local worldAge = BWOUtils.GetWorldAge()
-    local schedule = scenario:getSchedule()
-    dprint("[EVENT_MANAGER][INFO] SCHEDULE LOOKUP FOR: [" .. worldAge .. "][" .. minute .. "]", 3)
+    -- the clock does not run while players are in the waiting room
+    if not BWOGMD.Get().general.gameStarted then return end
 
-    if schedule[worldAge] and schedule[worldAge][minute] then
-        local sequence = schedule[worldAge][minute]
-        addSequence(sequence)
+    local gametime = getGameTime()
+    local worldAge = math.floor(BWOUtils.GetWorldAge())
+    local minute = gametime:getMinutes()
+    local schedule = scenario:getSchedule()
+
+    -- process every minute since the last one, so that a skipped minute or a
+    -- restart cannot lose an event; old fights are dropped, setup events are not
+    local data = BWOGMD.GetServer()
+    local now = worldAge * 60 + minute
+    local last = data.lastMinute or -1
+    data.lastMinute = now
+    for m = last + 1, now do
+        local hour = math.floor(m / 60)
+        local sequence = schedule[hour] and schedule[hour][m % 60]
+        if sequence then
+            if now - m <= 10 then
+                addSequence(sequence)
+            else
+                for _, eventConf in ipairs(sequence) do
+                    if scenario.stateEvents and scenario.stateEvents[eventConf[1][1]] then addSequence({eventConf}) end
+                end
+            end
+        end
     end
+    dprint("[EVENT_MANAGER][INFO] SCHEDULE LOOKUP FOR: [" .. worldAge .. "][" .. minute .. "]", 3)
+end
+
+-- some events only happen if a player with a certain job is online
+BWOEventGenerator.Allowed = function(params)
+    if not params.profession then return true end
+    local players = BWOUtils.GetAllPlayers()
+    for i = 1, #players do
+        if tostring(players[i]:getDescriptor():getCharacterProfession()):find(params.profession, 1, true) then return true end
+    end
+    return false
 end
 
 -- fires single event server-side
@@ -57,18 +88,22 @@ local function eventProcessor()
         local eventTime = eventTimed[2]
 
         if eventTime < currentTime then
+            -- removed first: an event that fails must not be retried forever
+            table.remove(events, i)
             local eventFunction = event[1]
             local eventParams = event[2]
             if eventFunction and eventParams then
                 dprint("[EVENT_MANAGER][INFO] EVENT FUNCTION: " .. eventFunction, 3)
                 if BWOServerEvents[eventFunction] then
                     dprint("[EVENT_MANAGER][INFO] EXECUTING EVENT", 3)
-                    BWOServerEvents[eventFunction](eventParams)
+                    if BWOEventGenerator.Allowed(eventParams) then
+                        local ok, err = pcall(BWOServerEvents[eventFunction], eventParams)
+                        if not ok then print("[EVENT_MANAGER][ERR] " .. eventFunction .. ": " .. tostring(err)) end
+                    end
                 else
                     dprint("[EVENT_MANAGER][ERR] NO SUCH EVENT!", 1)
                 end
             end
-            table.remove(events, i)
             break -- deliberately consuming only one event at a time to avoid spikes
         end
     end
@@ -242,7 +277,19 @@ local onClientCommand = function(module, command, player, args)
         elseif command == "AddEvent" then
             addSequence({{args, 1}})
         elseif command == "SetPlayerStatus" then
-            setPlayerStatus(args)
+            -- players set their own status, admins anybody's
+            local access = player:getAccessLevel()
+            if args.id == player:getUsername() or access == "admin" or access == "Admin" then
+                setPlayerStatus(args)
+            end
+        elseif command == "BomberExplode" then
+            -- sent by the client that controls a suicide bomber; the NPC must exist
+            local cluster = args.id and GetBanditClusterData(args.id)
+            local brain = cluster and cluster[args.id]
+            if brain and brain.program and brain.program.name == "Shahid" and not brain.exploded then
+                brain.exploded = true
+                BWOServerEvents.ExplodeAt({x = args.x, y = args.y})
+            end
         end
     end
 end

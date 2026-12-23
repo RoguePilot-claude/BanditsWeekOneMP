@@ -153,6 +153,7 @@ BWOClientEvents.SpawnGroup = function(params)
     local cx = params.cx
     local cy = params.cy
     local cz = params.cz
+    local cid = params.cid
     local desc = params.desc and params.desc or "Unknown"
     local icon = Bandit.cidNotification[cid] and Bandit.cidNotification[cid] or "media/ui/raid.png"
     local hostile = params.hostile and params.hostile or false

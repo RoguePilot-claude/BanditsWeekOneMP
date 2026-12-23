@@ -1,5 +1,6 @@
 require "BWODebug"
 require "BWOUtils"
+require "BWOWeek"
 
 --[[ 
 
@@ -40,6 +41,7 @@ end
 
 -- params: none
 BWOServerEvents.Arson = function(params)
+    if not BWOWeek.Option("EventArson", true) then return end
     dprint("[SERVER_EVENT][INFO][Arson] INIT", 3)
 
     -- sanitize
@@ -375,6 +377,8 @@ end
 
 -- params: cx, cy, dir, weapon, boxSize
 BWOServerEvents.JetfighterWeapon = function(params)
+    local toggle = ({mg = "EventStrafe", bomb = "EventBombing", gas = "EventGas"})[params.weapon or "mg"]
+    if toggle and not BWOWeek.Option(toggle, true) then return end
     dprint("[SERVER_EVENT][INFO][JetfighterWeapon] INIT", 3)
 
     -- check
@@ -433,9 +437,19 @@ BWOServerEvents.SpawnGroup = function(params)
     -- sanitize
     local cid = params.cid and params.cid or Bandit.clanMap.PoliceBlue
     local program = params.program and params.program or "Bandit"
-    local hostile = params.hostile and params.hostile or false
     local size = params.size and params.size or 2
     local dist = params.dist and params.dist or 40
+    -- unless told otherwise, a group is as friendly as its clan
+    local hostile = params.hostile
+    if hostile == nil then
+        local clan = BanditCustom.ClanGet(cid)
+        hostile = not (clan and clan.spawn and clan.spawn.friendly)
+    end
+    if cid == Bandit.clanMap.ArmyGreen or cid == Bandit.clanMap.ArmyGreenMask then
+        size = size * BWOWeek.Option("ArmyPopMultiplier", 1)
+    else
+        size = size * BWOWeek.Option("BanditsPopMultiplier", 1)
+    end
     local desc = params.desc and params.desc or "Unknown"
 
     -- const
@@ -450,7 +464,7 @@ BWOServerEvents.SpawnGroup = function(params)
         local px, py, pz = playerSelected:getX(), playerSelected:getY(), playerSelected:getZ()
 
         -- spawn point selection
-        local distance = params.dist + ZombRand(10)
+        local distance = dist + ZombRand(10)
         local spawnPoints = BWOUtils.GenerateSpawnPoints(px, py, pz, distance, 1)
         if #spawnPoints == 1 then
             local spawn = spawnPoints[1]
@@ -459,7 +473,7 @@ BWOServerEvents.SpawnGroup = function(params)
             local density = BWOUtils.GetDensityScore(px, py)
             if density > multiplierMax then density = multiplierMax end
             if density < multiplierMin then density = multiplierMin end
-            size = math.floor(size * #players * density)
+            local size = math.min(math.floor(size * #players * density + 0.4), BWOWeek.Option("MaxGroupSize", 30))
             dprint("[SERVER_EVENT][INFO][SpawnGroup] SIZE: " .. size, 3)
 
             -- spawn
@@ -471,7 +485,9 @@ BWOServerEvents.SpawnGroup = function(params)
                     x = spawn.x,
                     y = spawn.y,
                     z = spawn.z,
-                    size = size
+                    size = size,
+                    voice = params.voice,
+                    occupation = params.occupation,
                 }
                 BanditServer.Spawner.Clan(playerSelected, args)
                 dprint("[SERVER_EVENT][INFO][SpawnGroup] SPAWN SUCCESSFUL", 3)
@@ -483,9 +499,9 @@ BWOServerEvents.SpawnGroup = function(params)
                     local paramsClient = {
                         pid = player:getOnlineID(),
                         desc = desc,
-                        cid = params.cid,
+                        cid = cid,
                         name = params.name,
-                        hostile = params.hostile,
+                        hostile = hostile,
                         cx = spawn.x,
                         cy = spawn.y,
                         cz = spawn.z
@@ -665,6 +681,7 @@ end
 
 -- params: none
 BWOServerEvents.PlaneCrashSequence = function(params)
+    if not BWOWeek.Option("EventBoeing", true) then return end
     dprint("[SERVER_EVENT][INFO][PlaneCrashSequence] INIT", 3)
 
     -- const
@@ -1101,7 +1118,7 @@ BWOServerEvents.VehicleCrash = function(params)
         local playerSelected = BanditUtils.Choice(players)
         if playerSelected then
             local x = math.floor((playerSelected:getX() + offx) + 0.5)
-            local x = math.floor((playerSelected:getY() + offy) + 0.5)
+            local y = math.floor((playerSelected:getY() + offy) + 0.5)
 
             local square = cell:getGridSquare(x, y, z)
             if not square then
@@ -1115,7 +1132,7 @@ BWOServerEvents.VehicleCrash = function(params)
             BWOUtils.Explode(x, y, z)
 
             -- vehicle spawn
-            vehicle = addVehicleDebug(vtype, IsoDirections.S, nil, square)
+            local vehicle = addVehicleDebug(vtype, IsoDirections.S, nil, square)
 
             if vehicle then
                 -- make it look smashed

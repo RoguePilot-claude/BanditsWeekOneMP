@@ -758,7 +758,7 @@ BWOUtils.Explode = function(x, y, z)
             if BWOUtils.IsInCircle(x + dx, y + dy, x, y, 6) then
                 local squareF = cell:getGridSquare(x + dx, y + dy, z)
                 if squareF then
-                    square:BurnWalls(false)
+                    squareF:BurnWalls(false, true)
                 end
             end
         end

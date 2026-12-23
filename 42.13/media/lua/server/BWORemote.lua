@@ -1,17 +1,20 @@
 BWORemote = {}
 
-local isRemote = function(id)
-    local cache = BanditZombie.CacheLightB
-    for cachedId, cachedData in pairs(cache) do
-        if cachedId == id then
-            return false
-        end
+-- BanditZombie is a client module, so the server builds its own list of loaded NPCs
+local function getLoaded()
+    local loaded = {}
+    local list = getCell():getZombieList()
+    for i = 0, list:size() - 1 do
+        local zombie = list:get(i)
+        loaded[BanditUtils.GetZombieID(zombie)] = zombie
     end
-    return true
+    return loaded
 end
 
 local manageRemotePopulation = function()
+    if not isServer() then return end
     local cell = getCell()
+    local loaded = getLoaded()
 
     local countRemote = 0
     local countRemoved = 0
@@ -19,8 +22,12 @@ local manageRemotePopulation = function()
     for i = 0, BanditClusterCount - 1 do
         local globalData = BanditClusters[i]
         local toRemove = {}
-        for id, data in pairs(globalData) do
-            if isRemote(id) then
+        -- snapshot: Restore adds new brains while we iterate
+        local ids = {}
+        for id, _ in pairs(globalData) do table.insert(ids, id) end
+        for _, id in ipairs(ids) do
+            local data = globalData[id]
+            if not loaded[id] then
                 if data.lastSeen and not data.recycle then
                     local square = cell:getGridSquare(data.lastSeen.x, data.lastSeen.y, data.lastSeen.z)
                     if data.remote and square then -- phase 3
@@ -33,16 +40,16 @@ local manageRemotePopulation = function()
                     else -- phase 1
                         data.remote = true
                         local program = data.program
-                        local programName = program.name
-                        local programStage = program.stage
-                        if program and RemotePrograms[programName] and RemotePrograms[programName][programStage] then
+                        local programName = program and program.name
+                        local programStage = program and program.stage
+                        if RemotePrograms[programName] and RemotePrograms[programName][programStage] then
                             RemotePrograms[programName][programStage](data)
                         end
                         countRemote = countRemote + 1
                     end
                 end
             else
-                local bandit = BanditZombie.GetInstanceById(id)
+                local bandit = loaded[id]
                 if data.recycle then -- phase 4
                     table.insert(toRemove, id)
                     bandit:removeFromWorld()

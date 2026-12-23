@@ -59,7 +59,7 @@ ZombiePrograms.Universal.Main = function(bandit)
     local rnd = brain.rnd[3] + min6
 
     if rnd > 65 then
-        bandit:addLineChatElement("SHOP " .. rnd, 0.8, 0.8, 0.1)
+        if BWODebugLabels then bandit:addLineChatElement("SHOP " .. rnd, 0.8, 0.8, 0.1) end
         local shopshelf = BWOInteractables.Find(bandit, "shopshelf", 400, true)
         if shopshelf then
             local square = getCell():getGridSquare(shopshelf.x, shopshelf.y, shopshelf.z)
@@ -80,7 +80,7 @@ ZombiePrograms.Universal.Main = function(bandit)
         end
 
     elseif rnd > 50 then
-        bandit:addLineChatElement("TRASH " .. rnd, 0.8, 0.8, 0.1)
+        if BWODebugLabels then bandit:addLineChatElement("TRASH " .. rnd, 0.8, 0.8, 0.1) end
         local trashcan = BWOInteractables.Find(bandit, "trashcan", 400, true)
         if trashcan then
             local square = getCell():getGridSquare(trashcan.x, trashcan.y, trashcan.z)
@@ -101,7 +101,7 @@ ZombiePrograms.Universal.Main = function(bandit)
         end
 
     elseif rnd > 30 then
-        bandit:addLineChatElement("SITTABLE " .. rnd, 0.8, 0.8, 0.1)
+        if BWODebugLabels then bandit:addLineChatElement("SITTABLE " .. rnd, 0.8, 0.8, 0.1) end
         local sittable = BWOInteractables.Find(bandit, "sittable", 400, false)
         if sittable then
             local square = getCell():getGridSquare(sittable.x, sittable.y, sittable.z)
@@ -159,7 +159,7 @@ ZombiePrograms.Universal.Main = function(bandit)
         end
     elseif rnd > 15 then
         -- idle
-        bandit:addLineChatElement("IDLE " .. rnd, 0.8, 0.8, 0.1)
+        if BWODebugLabels then bandit:addLineChatElement("IDLE " .. rnd, 0.8, 0.8, 0.1) end
         local subTasks = BanditPrograms.FallbackAction(bandit)
         if #subTasks > 0 then
             for _, subTask in pairs(subTasks) do
@@ -174,7 +174,7 @@ ZombiePrograms.Universal.Main = function(bandit)
         return {status=true, next="Main", tasks=tasks}
     end
 
-    bandit:addLineChatElement("WALK " .. rnd, 0.8, 0.8, 0.1)
+    if BWODebugLabels then bandit:addLineChatElement("WALK " .. rnd, 0.8, 0.8, 0.1) end
     local subTasks = BanditPrograms.FollowRoad(bandit, walkType)
     if #subTasks > 0 then
         for _, subTask in pairs(subTasks) do

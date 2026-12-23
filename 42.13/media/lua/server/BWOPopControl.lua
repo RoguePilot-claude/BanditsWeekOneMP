@@ -1,7 +1,6 @@
 require "BanditGMD"
 require "BWODebug"
 require "BWOUtils"
-require "BWOBuildings"
 
 BWOPopControl = BWOPopControl or {}
 

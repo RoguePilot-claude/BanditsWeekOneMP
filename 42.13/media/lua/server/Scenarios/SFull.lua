@@ -1,3 +1,4 @@
+require "BWOWeekSchedule"
 require "Scenarios/SAbstract"
 require "BWOBuildTools"
 require "BWOPopControl"
@@ -7,39 +8,10 @@ BWOScenarios.Full = {}
 BWOScenarios.Full = BWOScenarios.Abstract:derive("BWOScenarios.Abstract")
 
 -- schedule stores sequences of events
-BWOScenarios.Full.schedule = {
-    [0] = {
-        [1] = {
-            {{"StartDay", {day="thursday"}}, 1},
-        },
-        [5] = {
-            {{"ChopperAlert", {name="heli2", sound="BWOChopperCDC3", dir = 90, speed=1.5}}, 1},
-        },
-        [15] = {
-            {{"ChopperAlert", {name="heli2", sound="BWOChopperCDC3", dir = -90, speed=1.5}}, 1},
-        },
-        [35] = {
-            {{"ChopperAlert", {name="heli2", sound="BWOChopperCDC3", dir = 0, speed=1.7}}, 1},
-        },
-        [45] = {
-            {{"ChopperAlert", {name="heli2", sound="BWOChopperCDC3", dir = 180, speed=1.7}}, 1},
-        },
-    },
-    [1] = {
-        [5] = {
-            {{"ChopperAlert", {name="heli2", sound="BWOChopperCDC3", dir = 90, speed=1.9}}, 1},
-        },
-        [15] = {
-            {{"ChopperAlert", {name="heli2", sound="BWOChopperCDC3", dir = -90, speed=1.9}}, 1},
-        },
-        [35] = {
-            {{"ChopperAlert", {name="heli2", sound="BWOChopperCDC3", dir = 0, speed=2.1}}, 1},
-        },
-        [45] = {
-            {{"ChopperAlert", {name="heli2", sound="BWOChopperCDC3", dir = 180, speed=2.1}}, 1},
-        },
-    }
-}
+BWOScenarios.Full.schedule = BWOWeekSchedule
+
+-- events that must still run if the server skipped their minute
+BWOScenarios.Full.stateEvents = {Start = true, SetHydroPower = true, SetupNukes = true, SetupPlaceEvents = true, ProtestAll = true}
 
 BWOScenarios.Full.playerSpawns = {
     [1] = {x = 11933, y = 6863, z = 0}
@@ -814,4 +786,5 @@ end
 
 function BWOScenarios.Full:controller()
     BWOPopControl.zombiePercent = 0
+    BWOWeekServer.Minute()
 end

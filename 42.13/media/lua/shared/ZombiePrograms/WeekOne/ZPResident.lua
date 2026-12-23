@@ -19,6 +19,13 @@ ZombiePrograms.Resident.Main = function(bandit)
     
     bandit:setVariable("WalkSpeed", 0.71)
 
+    -- the sickness spreads through the week
+    local level = BWOWeek.SymptomLevel(BWOGMD.Get().general.wa or 0)
+    if level > 0 and ZombRand(100) < level * 4 then
+        local subTasks = BanditPrograms.Symptoms(bandit)
+        if #subTasks > 0 then return {status=true, next="Main", tasks=subTasks} end
+    end
+
     -- WORK ACTIVITIES
     if occupation and occupation.wid then
 
@@ -30,7 +37,7 @@ ZombiePrograms.Resident.Main = function(bandit)
             if bx >= workArea.x - areaMargin and bx <= workArea.x2 + areaMargin and
                by >= workArea.y - areaMargin and by <= workArea.y2 + areaMargin then
                  -- work
-                bandit:addLineChatElement(occupation.role .. " " .. "working", 0.2, 0.8, 0.1)
+                if BWODebugLabels then bandit:addLineChatElement(occupation.role .. " " .. "working", 0.2, 0.8, 0.1) end
                 
                 if occupation.role == "cashier" then
                     local subTasks = BanditPrograms.WorkArea.Cashier(bandit, workArea)
@@ -64,7 +71,7 @@ ZombiePrograms.Resident.Main = function(bandit)
                             moveType = "Walk",
                         })
                         if moveTask then
-                            bandit:addLineChatElement(occupation.role .. "->" .. workArea.type, 0.2, 0.8, 0.1)
+                            if BWODebugLabels then bandit:addLineChatElement(occupation.role .. "->" .. workArea.type, 0.2, 0.8, 0.1) end
                             table.insert(tasks, moveTask)
                             return {status=true, next="Main", tasks=tasks}
                         end

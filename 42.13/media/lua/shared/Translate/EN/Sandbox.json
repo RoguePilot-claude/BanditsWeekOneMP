@@ -1,0 +1,13 @@
+{
+    "Sandbox_BanditsWeekOneMP": "Week One Multiplayer",
+    "Sandbox_BanditsWeekOneMP.ArmyPopMultiplier": "Army group size",
+    "Sandbox_BanditsWeekOneMP.BanditsPopMultiplier": "Bandit group size",
+    "Sandbox_BanditsWeekOneMP.HordeMultiplier": "Horde size",
+    "Sandbox_BanditsWeekOneMP.MaxGroupSize": "Biggest group allowed",
+    "Sandbox_BanditsWeekOneMP.EventFinalSolution": "Nuclear strikes on day 7",
+    "Sandbox_BanditsWeekOneMP.EventBoeing": "Plane crash",
+    "Sandbox_BanditsWeekOneMP.EventStrafe": "Jet strafing",
+    "Sandbox_BanditsWeekOneMP.EventBombing": "Jet bombing",
+    "Sandbox_BanditsWeekOneMP.EventGas": "Jet gas attacks",
+    "Sandbox_BanditsWeekOneMP.EventArson": "Arson"
+}

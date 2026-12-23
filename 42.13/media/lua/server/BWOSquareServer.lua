@@ -18,6 +18,7 @@ end
 
 local function processSquare(square)
     if isClient() then return end
+    if BWOUtils.GetWorldAge() >= 133 then return end -- everybody has turned by now
 
     local test = BWOAreas.areas
 
