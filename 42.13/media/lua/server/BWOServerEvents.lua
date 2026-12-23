@@ -484,6 +484,7 @@ BWOServerEvents.SpawnGroup = function(params)
                     cid = cid,
                     program = program,
                     hostile = hostile,
+                    hostileP = hostile, -- otherwise the clan decides about players
                     x = spawn.x,
                     y = spawn.y,
                     z = spawn.z,

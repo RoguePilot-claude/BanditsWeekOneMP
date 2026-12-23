@@ -42,7 +42,7 @@ local function rifle(player)
 end
 
 local function spawn(player, x, y, z, size, program, cid, extra)
-    local args = {cid = cid, size = size, program = program, x = x, y = y, z = z, hostile = false}
+    local args = {cid = cid, size = size, program = program, x = x, y = y, z = z, hostile = false, hostileP = false}
     for k, v in pairs(extra or {}) do args[k] = v end
     BanditServer.Spawner.Clan(player, args)
 end
