@@ -1,5 +1,18 @@
 module Bandits{
 
+    sound BWOInstrumentPiano1 {
+        category = Object, 
+        loop = false,
+        is3D = true,
+        clip { 
+            file = media/sound/instrument_piano_1.ogg,
+            distanceMin = 1, 
+            distanceMax = 28,
+            reverbFactor = 0.1, 
+            volume = 0.6, 
+        } 
+    }
+
     sound BWOBMWIdle {
         category = Object, 
         loop = false,

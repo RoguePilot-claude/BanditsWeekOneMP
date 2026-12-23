@@ -3,6 +3,7 @@ require "BWOAreas"
 require "BWOUtils"
 require "BWOWeek"
 require "BWOStreets"
+require "BWOInhabitants"
 
 -- Server side of the full week: population, outbreak and nuke damage over time.
 BWOWeekServer = BWOWeekServer or {}
@@ -183,6 +184,7 @@ BWOWeekServer.Minute = function()
     BWOWeekServer.TurnCivilians(wa)
     BWOPlaceEvents.Process()
     BWOStreets.Update(wa)
+    BWOInhabitants.Update(wa)
     if getGameTime():getMinutes() % 10 == 0 then BWOWeekServer.Cleanup() end
 end
 
