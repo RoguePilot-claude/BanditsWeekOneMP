@@ -45,6 +45,11 @@ option BanditsWeekOneMP.TrafficCars = {
     page = BanditsWeekOneMP, translation = BanditsWeekOneMP.TrafficCars,
 }
 
+option BanditsWeekOneMP.ModGear = {
+    type = integer, min = 0, max = 100, default = 50,
+    page = BanditsWeekOneMP, translation = BanditsWeekOneMP.ModGear,
+}
+
 option BanditsWeekOneMP.HordeMultiplier = {
     type = double, min = 0, max = 4, default = 1,
     page = BanditsWeekOneMP, translation = BanditsWeekOneMP.HordeMultiplier,

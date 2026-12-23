@@ -1,40 +1,54 @@
--- The game counts every NPC in sight as a zombie, which fills the panic meter in a peaceful street.
--- Panic only rises when there is a real zombie or an attacker to see.
-local NORMAL = 7
-local normal, ticks, calm = nil, 0, false
+-- In multiplayer the Bandits mod leaves the zombie senses of its people switched on, so everybody walks to
+-- where a player makes a noise. It also freezes friendly people within three tiles of a player.
+-- Peaceful people of the week ignore noise, and may walk on when they are leaving.
+BWOCalm = BWOCalm or {}
 
-local function onlyFriends(player)
-    local px, py = player:getX(), player:getY()
-    for id, light in pairs(BanditZombie.CacheLight) do
-        local dx, dy = light.x - px, light.y - py
-        if dx * dx + dy * dy < 1600 then
-            local brain = light.brain
-            if not brain or brain.hostile or brain.hostileP then
-                local zombie = BanditZombie.Cache[id]
-                if zombie and zombie:isAlive() and player:CanSee(zombie) then return false end
-            end
+local FOLLOWERS = {Companion = true, CompanionGuard = true}
+local STATES = {idle = true, bumped = true, pathfind = true, walktoward = true, turnalerted = true}
+local NEAR = 3
+
+-- does this walk end further away from every player who is close by?
+local function leaving(bandit, task)
+    local bx, by = bandit:getX(), bandit:getY()
+    local players = BanditPlayer.GetPlayers()
+    for i = 0, players:size() - 1 do
+        local player = players:get(i)
+        if player then
+            local px, py = player:getX(), player:getY()
+            local now = BanditUtils.DistTo(bx, by, px, py)
+            if now < NEAR and BanditUtils.DistTo(task.x, task.y, px, py) <= now + 0.5 then return false end
         end
     end
     return true
 end
 
-local function onPlayerUpdate(player)
-    if not player:isLocalPlayer() then return end
-    local body = player:getBodyDamage()
-    if not normal then
-        normal = body:getPanicIncreaseValue()
-        if normal <= 0 then normal = NORMAL end
+BWOCalm.Update = function(bandit)
+    if not isClient() or not bandit:getVariableBoolean("Bandit") then return end
+    local brain = BanditBrain.Get(bandit)
+    if not brain or brain.hostile or brain.hostileP or brain.inVehicle then return end
+    if not brain.program or FOLLOWERS[brain.program.name] then return end
+    if bandit:isDead() or not STATES[bandit:getActionStateName()] then return end
+    -- the Bandits mod keeps distant people switched off
+    if not BanditZombie.CacheLightB[brain.id] then return end
+
+    local task = Bandit.GetTask(bandit)
+    if not (task and (task.action == "GoTo" or task.action == "Move") and task.x and task.y) then
+        bandit:setUseless(true)
+        return
     end
-    ticks = ticks + 1
-    if ticks % 10 == 0 then
-        calm = onlyFriends(player)
-        body:setPanicIncreaseValue(calm and 0 or normal)
-    end
-    -- the game does not lower panic while it sees "zombies", so do that here
-    if calm then
-        local panic = player:getStats():get(CharacterStat.PANIC)
-        if panic > 0 then player:getStats():set(CharacterStat.PANIC, math.max(0, panic - 0.06 * getGameTime():getMultiplier())) end
+    if Bandit.IsForceStationary(bandit) then return end
+    if bandit:isUseless() and leaving(bandit, task) then bandit:setUseless(false) end
+    -- a noise replaced the way they were going: back to the old plan
+    if BanditUtils.IsController(bandit) and bandit:getPathFindBehavior2():isGoalSound() then
+        bandit:pathToLocationF(task.x, task.y, task.z or 0)
     end
 end
 
-Events.OnPlayerUpdate.Add(onPlayerUpdate)
+-- added when the game starts, so that it runs after the update of the Bandits mod
+local function start()
+    Events.OnZombieUpdate.Remove(BWOCalm.Update)
+    Events.OnZombieUpdate.Add(BWOCalm.Update)
+end
+
+Events.OnGameStart.Remove(start)
+Events.OnGameStart.Add(start)
