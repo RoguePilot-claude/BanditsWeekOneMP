@@ -85,7 +85,7 @@ end
 
 function UIWaitingRoom:prerender()
     ISPanel.prerender(self)
-    self:drawText("Waiting Room", 10, 10, 1, 1, 1, 1, UIFont.Medium);
+    self:drawText("Click your name when ready", 10, 10, 1, 1, 1, 1, UIFont.Medium);
 end
 
 function UIWaitingRoom:new(x, y, width, height)

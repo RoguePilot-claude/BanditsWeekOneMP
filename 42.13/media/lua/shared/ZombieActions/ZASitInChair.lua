@@ -59,7 +59,7 @@ ZombieActions.SitInChair.onStart = function(zombie, task)
 
     if task.voice then
         local bx, by, bz = zombie:getX(), zombie:getY(), zombie:getZ()
-        BWOASound.PlayCharacter({character = zombie, sound = task.voice})
+        zombie:playSound(task.voice)
     end
 
     zombie:setBumpType(task.anim)
