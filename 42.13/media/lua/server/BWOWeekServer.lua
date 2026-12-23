@@ -66,6 +66,48 @@ BWOWeekServer.TurnCivilians = function(wa)
     return turned
 end
 
+-- event groups leave after a while, but never while a player can see them; residents stay
+-- hours each program lives for
+BWOWeekServer.lifetime = {Party = 4, Entertainer = 8, Protester = 8, Patrol = 10, Police = 12, RiotPolice = 8, Shahid = 3, Bandit = 12}
+
+BWOWeekServer.Cleanup = function()
+    local now = getGameTime():getWorldAgeHours()
+    local loaded = {}
+    local list = getCell():getZombieList()
+    for i = 0, list:size() - 1 do
+        local zombie = list:get(i)
+        loaded[BanditUtils.GetZombieID(zombie)] = zombie
+    end
+
+    local players = BWOUtils.GetAllPlayers()
+    local removed = 0
+    for c = 0, BanditClusterCount - 1 do
+        local old = {}
+        for id, brain in pairs(BanditClusters[c]) do
+            local hours = brain.program and BWOWeekServer.lifetime[brain.program.name]
+            if hours and not brain.permanent and brain.born and now - brain.born > hours then
+                local zombie = loaded[id]
+                local at = zombie and {x = zombie:getX(), y = zombie:getY()} or brain.lastSeen or brain.bornCoords
+                local seen = false
+                for i = 1, #players do
+                    if at and BanditUtils.DistTo(at.x, at.y, players[i]:getX(), players[i]:getY()) < 45 then seen = true end
+                end
+                if not seen then table.insert(old, id) end
+            end
+        end
+        for _, id in ipairs(old) do
+            BanditClusters[c][id] = nil
+            if loaded[id] then
+                loaded[id]:removeFromWorld()
+                loaded[id]:removeFromSquare()
+            end
+            removed = removed + 1
+        end
+        if #old > 0 then TransmitBanditClusterExpicit(c) end
+    end
+    return removed
+end
+
 -- nuke damage, spread over many ticks: a full blast is over 150,000 squares
 local burns = {}
 
@@ -127,6 +169,7 @@ BWOWeekServer.Minute = function()
     end
     BWOWeekServer.TurnCivilians(wa)
     BWOPlaceEvents.Process()
+    if getGameTime():getMinutes() % 10 == 0 then BWOWeekServer.Cleanup() end
 end
 
 local function onTick(ticks)

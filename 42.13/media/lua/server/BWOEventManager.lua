@@ -264,6 +264,7 @@ local function mainProcessor()
 end
 
 BWOEventGenerator.ProcessSchedule = sequenceProcessor
+BWOEventGenerator.ProcessEvents = eventProcessor
 
 -- direct API to allow chaining events from other events
 BWOEventGenerator.AddSequence = function(sequence)
