@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<fileGuidTable>
+	<files>
+		<path>media/clothing/clothingItems/Vest_BulletBlack.xml</path>
+		<guid>f2787efaa-3132-49fe-8ff5-2ec02a0bd5a0</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/HazmatSuitBlack.xml</path>
+		<guid>39171c55-1c9b-4305-8947-27bd9dee661b</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/HazmatSuitCamo.xml</path>
+		<guid>72208e07-ead9-4028-9518-eca0f20f6bb8</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/HazmatSuitCherno.xml</path>
+		<guid>9cbc0654-8826-4bd9-ad75-29b04680e33d</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/HazmatSuitGrey.xml</path>
+		<guid>cd4e3985-1ea9-4d31-9749-ca47fac8840b</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/HazmatSuitMilitary.xml</path>
+		<guid>3f0c26e3-71be-4fdf-98f9-2e1add5e8bbb</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/HazmatSuitOrange.xml</path>
+		<guid>4e5d4873-d979-4e42-a737-ead879d2e538</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/HazmatSuitRed.xml</path>
+		<guid>86029b3d-6594-4f2d-9698-f292535d81a2</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/HazmatSuitUrban.xml</path>
+		<guid>d33638c2-b321-4172-9efd-b405556d4f58</guid>
+	</files>
+	<files>
+		<path>media/clothing/clothingItems/HazmatSuitWhite.xml</path>
+		<guid>64a74f4b-f2f6-4051-b1fa-b0229130bc85</guid>
+	</files>
+</fileGuidTable>

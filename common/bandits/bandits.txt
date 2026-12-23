@@ -1928,7 +1928,7 @@
 	clothing: Neck = Base.ShemaghScarf
 	clothing: Tshirt = Base.Tshirt_CamoGreen
 	clothing: Left_RingFinger = Base.Ring_Left_RingFinger_Gold
-	clothing: AmmoStrap = Base.AmmoStrap_Bullets_223
+	clothing: AmmoStrap = Base.AmmoStrap_Bullets
 	clothing: BeltExtra = Base.HolsterSimple_Black
 	clothing: ShortPants = Base.Shorts_CamoGreenLong
 	clothing: Socks = Base.Socks_Ankle_Black

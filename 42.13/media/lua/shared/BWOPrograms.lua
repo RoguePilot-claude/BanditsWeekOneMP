@@ -471,7 +471,7 @@ BanditPrograms.WorkArea.Cook = function(bandit, workArea)
         Pants = {"Base.Trousers_Chef"},
         Jacket = {"Base.Jacket_Chef"},
         Socks = {"Base.Socks_Ankle_Black"},
-        Shoes = {"Base.Shoes_White"},
+        Shoes = {"Base.Shoes_TrainerTINT"},
     }
 
     local weapons = {

@@ -1,0 +1,195 @@
+module Base
+{
+    item Vest_BulletBlack
+    {
+        ItemType = base:clothing,
+        DisplayCategory = ProtectiveGear,
+        Type = Clothing,
+        Icon = BulletVestSWAT,
+        BiteDefense = 30,
+        BloodLocation = ShirtNoSleeves,
+        BodyLocation = base:torsoextravestbullet,
+        BulletDefense = 100,
+        ClothingItem = Vest_BulletBlack,
+        Insulation = 0.65,
+        ScratchDefense = 55,
+        WindResistance = 0.3,
+        WorldStaticModel = BulletVest_Ground,
+        BreakSound = ArmourBreakKevlar,
+        Weight = 5.0,
+        DiscomfortModifier = 0.25,
+        Researchablerecipes = MakeForearmBulletproofVestArmor;MakeShinBulletproofVestArmor;MakeThighBulletproofVestArmor,
+        Tags = base:pickaramidthread,
+    }
+
+    item HazmatSuitBlack
+    {
+        ItemType = base:clothing,
+        DisplayCategory = Clothing,
+        Type = Clothing,
+        DisplayName = Hazmat Suit,
+        ClothingItem = HazmatSuitBlack,
+        BodyLocation = base:boilersuit,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        Icon = Hazmat_black,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        BiteDefense = 5,
+        Insulation = 0.65,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit,
+    }
+
+    item HazmatSuitGrey
+    {
+        ItemType = base:clothing,
+        DisplayCategory = Clothing,
+        Type = Clothing,
+        DisplayName = Hazmat Suit,
+        ClothingItem = HazmatSuitGrey,
+        BodyLocation = base:boilersuit,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        Icon = Hazmat_grey,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        BiteDefense = 5,
+        Insulation = 0.65,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit,
+    }
+
+    item HazmatSuitOrange
+    {
+        ItemType = base:clothing,
+        DisplayCategory = Clothing,
+        Type = Clothing,
+        DisplayName = Hazmat Suit,
+        ClothingItem = HazmatSuitOrange,
+        BodyLocation = base:boilersuit,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        Icon = Hazmat_orange,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        BiteDefense = 5,
+        Insulation = 0.65,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit,
+    }
+
+    item HazmatSuitRed
+    {
+        ItemType = base:clothing,
+        DisplayCategory = Clothing,
+        Type = Clothing,
+        DisplayName = Hazmat Suit,
+        ClothingItem = HazmatSuitRed,
+        BodyLocation = base:boilersuit,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        Icon = Hazmat_red,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        BiteDefense = 5,
+        Insulation = 0.65,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit,
+    }
+
+    item HazmatSuitWhite
+    {
+        ItemType = base:clothing,
+        DisplayCategory = Clothing,
+        Type = Clothing,
+        DisplayName = Hazmat Suit,
+        ClothingItem = HazmatSuitWhite,
+        BodyLocation = base:boilersuit,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        Icon = Hazmat_white,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        BiteDefense = 5,
+        Insulation = 0.65,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit,
+    }
+
+    item HazmatSuitMilitary
+    {
+        ItemType = base:clothing,
+        DisplayCategory = Clothing,
+        Type = Clothing,
+        DisplayName = Hazmat Suit,
+        ClothingItem = HazmatSuitMilitary,
+        BodyLocation = base:boilersuit,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        Icon = Hazmat_Military,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        BiteDefense = 5,
+        Insulation = 0.65,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit,
+    }
+
+    item HazmatSuitCamo
+    {
+        ItemType = base:clothing,
+        DisplayCategory = Clothing,
+        Type = Clothing,
+        DisplayName = Hazmat Suit,
+        ClothingItem = HazmatSuitCamo,
+        BodyLocation = base:boilersuit,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        Icon = Hazmat_Camo,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        BiteDefense = 5,
+        Insulation = 0.65,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit,
+    }
+
+    item HazmatSuitUrban
+    {
+        ItemType = base:clothing,
+        DisplayCategory = Clothing,
+        Type = Clothing,
+        DisplayName = Hazmat Suit,
+        ClothingItem = HazmatSuitUrban,
+        BodyLocation = base:boilersuit,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        Icon = Hazmat_Urban,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        BiteDefense = 5,
+        Insulation = 0.65,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit,
+    }
+
+    item HazmatSuitCherno
+    {
+        ItemType = base:clothing,
+        DisplayCategory = Clothing,
+        Type = Clothing,
+        DisplayName = Hazmat Suit,
+        ClothingItem = HazmatSuitCherno,
+        BodyLocation = base:boilersuit,
+        BloodLocation = Trousers;Jumper;Head;Neck;Hands;Shoes,
+        Icon = Hazmat_cherno,
+        RunSpeedModifier = 0.75,
+        ScratchDefense = 15,
+        BiteDefense = 5,
+        Insulation = 0.65,
+        WindResistance = 0.9,
+        WorldStaticModel = Hazmat_Ground,
+        Tags = base:hazmatsuit,
+    }
+}

@@ -286,7 +286,7 @@ local kits = {
     DOCTOR = {bag = "Base.Bag_Satchel_Medical", inside = {"Base.Bandage", "Base.Bandage", "Base.Bandage", "Base.Bandage", "Base.AlcoholWipes", "Base.SutureNeedle", "Base.SutureNeedle", "Base.Tweezers"}, cars = {"Base.CarLuxury"}},
     POLICE_OFFICER = {items = {"Base.Nightstick"}, cars = {"Base.PickUpVanLightsPolice"}},
     VETERAN = {items = {"Base.HuntingRifle", "Base.308Box"}},
-    CARPENTER = {cars = {"Base.PickUpVanLightsCarpenter", "Base.VanMichaels"}},
+    CARPENTER = {cars = {"Base.PickUpVanLightsCarpenter", "Base.VanMicheles"}},
     CONSTRUCTION_WORKER = {cars = {"Base.PickUpVanKimbleKonstruction", "Base.StepVan_Masonry", "Base.VanBeckmans", "Base.VanPennSHam"}},
     METALWORKER = {cars = {"Base.PickUpVanHeltonMetalWorking", "Base.PickUpVanMetalworker", "Base.PickUpVanWeldingbyCamille"}},
     FARMER = {cars = {"Base.VanOvoFarm"}},
@@ -304,6 +304,12 @@ local function kitFor(player)
     return {}
 end
 
+-- the map also marks places for traffic jams in the middle of the road, and for wrecks
+local function isWreckZone(zone)
+    local name = string.lower(zone:getName() or "")
+    return string.find(name, "trafficjam", 1, true) ~= nil or string.find(name, "burnt", 1, true) ~= nil or string.find(name, "junkyard", 1, true) ~= nil
+end
+
 -- a parking space nearby that nobody uses yet
 local function parkCar(player, types)
     local px, py = math.floor(player:getX()), math.floor(player:getY())
@@ -312,7 +318,7 @@ local function parkCar(player, types)
         for y = py - 40, py + 40, 2 do
             local zone = getVehicleZoneAt(x, y, 0)
             local dist = BanditUtils.DistTo(px, py, x, y)
-            if zone and (not best or dist < bestDist) then
+            if zone and (not best or dist < bestDist) and not isWreckZone(zone) then
                 local long = zone:getWidth() > zone:getHeight()
                 local sx, sy = zone:getX() + (long and 3 or 2), zone:getY() + (long and 2 or 3)
                 local free = true

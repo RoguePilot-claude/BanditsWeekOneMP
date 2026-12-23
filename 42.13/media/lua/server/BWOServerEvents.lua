@@ -930,7 +930,7 @@ BWOServerEvents.PlaneCrashPart = function(params)
 
     local insideItemsTab = {
         "Base.Toothbrush", "Base.Toothpaste", "Base.Socks_Ankle", "Base.Socks_Ankle", "Base.Socks_Long",
-        "Base.Briefs", "Base.Shirt_Denim", "Base.Tshirt_WhiteTINT", "Base.Tshirt_WhiteTINT", "Base.Underpants_White",
+        "Base.Briefs_White", "Base.Shirt_Denim", "Base.Tshirt_WhiteTINT", "Base.Tshirt_WhiteTINT", "Base.Underpants_White",
         "Base.Trousers", "Base.Trousers", "Base.Dress_Short", "Base.Dress_Long", "Base.Dress_Normal",
         "Base.Tshirt_WhiteLongSleeveTINT", "Base.Shirt_HawaiianTINT", "Base.Shirt_HawaiianTINT", "Base.Shirt_HawaiianTINT", "Base.Hat_SummerHat",
         "Base.Brandy", "Base.CigarBox", "Base.Boxers_White", "Base.AntibioticsBox", "Base.Book",

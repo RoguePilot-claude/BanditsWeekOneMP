@@ -1147,9 +1147,7 @@ BWOUtils.FindVehicleSpawnPoint = function(px, py, dmin, dmax)
 end
 
 BWOUtils.VehiclesAlarm = function(px, py, min, max)
-    local vehicleList = getCell():getVehicles()
-    for i=0, vehicleList:size()-1 do
-        local vehicle = vehicleList:get(i)
+    for _, vehicle in ipairs(getCell():getVehicles():toArray()) do
         if vehicle and not vehicle:getDriver() and vehicle:hasAlarm() then
             local vx, vy = vehicle:getX(), vehicle:getY()
             local dist = BanditUtils.DistTo(px, py, vx, vy)

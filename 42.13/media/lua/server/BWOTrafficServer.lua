@@ -73,9 +73,9 @@ local function obstacles(players)
             table.insert(list, {zombie:getX(), zombie:getY(), 0.3})
         end
     end
-    local vehicles = getCell():getVehicles()
-    for i = 0, vehicles:size() - 1 do
-        table.insert(list, {vehicles:get(i):getX(), vehicles:get(i):getY(), 1.2})
+    -- the game gives a set here, which has no get()
+    for _, vehicle in ipairs(getCell():getVehicles():toArray()) do
+        table.insert(list, {vehicle:getX(), vehicle:getY(), 1.2})
     end
     return list
 end
