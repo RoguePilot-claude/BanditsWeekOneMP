@@ -266,9 +266,11 @@ local onTransferItem = function(data, item)
             BWOItemTransfer.UnsetPurchasable(item)
         end
 
-        for x = -1, 1 do
-            for y = -1, 1 do
-                BWOItems.ShouldRescan(area.id, cx + x, cy + y, cz)
+        if area then
+            for x = -1, 1 do
+                for y = -1, 1 do
+                    BWOItems.ShouldRescan(area.id, cx + x, cy + y, cz)
+                end
             end
         end
     end
