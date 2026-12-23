@@ -1,27 +1,13 @@
 BWOItemTransfer = BWOItemTransfer or {}
 
+-- the server changes the inventory, see BWOMoney
 BWOItemTransfer.Earn = function(player, cnt)
-    local inventory = player:getInventory()
-    for i=1, cnt do
-        local item = BanditCompatibility.InstanceItem("Base.Money")
-        inventory:AddItem(item)
-    end
+    sendClientCommand(player, "BWOMoney", "Earn", {cnt = cnt})
     player:addLineChatElement("Earn: +$" .. cnt .. ".00", 0, 1, 0)
 end
 
 BWOItemTransfer.Pay = function(player, cnt)
-    local inventory = player:getInventory()
-
-    local items = ArrayList.new()
-    local remaining = cnt
-    inventory:getAllEvalRecurse(BWOUtils.predicateMoney, items)
-    for i=items:size()-1, 0, -1 do
-        local item = items:get(i)
-        inventory:Remove(item)
-        if remaining <= 0 then break end
-        remaining = remaining - 1
-    end
-
+    sendClientCommand(player, "BWOMoney", "Pay", {cnt = cnt})
     player:addLineChatElement("Pay: -$" .. cnt .. ".00", 1, 0, 0)
 end
 

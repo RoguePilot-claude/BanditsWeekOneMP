@@ -1,5 +1,6 @@
 require "BWOWeek"
 require "BWOWitness"
+require "BWOWork"
 
 -- Right-click somebody to talk to them.
 BWOTalk = BWOTalk or {}
@@ -130,6 +131,13 @@ BWOTalk.Apologise = function(player, id)
     BWOTalk.Reply(bandit, brain, pick({"It's okay... I forgive you.", "Just don't do that again."}))
 end
 
+BWOTalk.Heal = function(player, id)
+    local bandit, brain = alive(id)
+    if not bandit or not BWOWork.CanHeal(player, bandit) then return end
+    BWOWork.Heal(player, id)
+    BWOTalk.Reply(bandit, brain, pick({"Thank you, doctor!", "That feels much better.", "You saved my life."}), GREEN, "Yes")
+end
+
 BWOTalk.Insult = function(player, id)
     local bandit, brain = alive(id)
     if not bandit then return end
@@ -175,6 +183,7 @@ local function onMenu(playerNum, context, worldobjects, test)
     elseif not brain.masterName and (program == "Survivor" or BWOWeek.CivilianPrograms[program]) then
         menu:addOption("Follow me", player, BWOTalk.Follow, id)
     end
+    if BWOWork.CanHeal(player, bandit) then menu:addOption("Treat wounds", player, BWOTalk.Heal, id) end
     for _, topic in ipairs(BWOTalk.topics) do menu:addOption(topic[1], player, BWOTalk.Topic, id, topic) end
     if not mine then menu:addOption("Insult", player, BWOTalk.Insult, id) end
 end
