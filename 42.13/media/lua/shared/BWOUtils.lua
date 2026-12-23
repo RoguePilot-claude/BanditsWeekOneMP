@@ -424,10 +424,10 @@ end
 BWOUtils.GetAllPlayers = function()
     local allPlayers = {}
 
-    local gamemode = getWorld():getGameMode()
+    -- 42.23: getGameMode() is no longer a string, so it cannot be compared with "Multiplayer"
 
     local playerList
-    if gamemode == "Multiplayer" then
+    if isServer() or isClient() then
         playerList = getOnlinePlayers()
     else
         playerList = IsoPlayer.getPlayers()
