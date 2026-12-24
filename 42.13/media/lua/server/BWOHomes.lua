@@ -6,7 +6,7 @@ require "BWOStories"
 -- Also the changes that people make to the world; the client that runs them asks, the server checks and does it.
 BWOHomes = BWOHomes or {}
 
-BWOHomes.Register = function(kind, bdef, hours)
+BWOHomes.Register = function(kind, bdef, hours, music)
     local general = BWOGMD.Get().general
     general[kind] = general[kind] or {}
     local wa = general.wa or 0
@@ -14,7 +14,7 @@ BWOHomes.Register = function(kind, bdef, hours)
         local h = general[kind][i]
         if h.x == bdef:getX() and h.y == bdef:getY() or h.till and h.till <= wa then table.remove(general[kind], i) end
     end
-    table.insert(general[kind], {x = bdef:getX(), y = bdef:getY(), x2 = bdef:getX2(), y2 = bdef:getY2(), till = hours and wa + hours or nil})
+    table.insert(general[kind], {x = bdef:getX(), y = bdef:getY(), x2 = bdef:getX2(), y2 = bdef:getY2(), till = hours and wa + hours or nil, music = music})
     BWOGMD.Transmit()
 end
 
@@ -78,8 +78,10 @@ BWOHomes.Party = function(player, bdef, intensity)
         for _ = 1, 6 do square:AddWorldInventoryItem("Base.BeerBottle", ZombRandFloat(0.1, 0.9), ZombRandFloat(0.1, 0.9), 0) end
     end
     decorate(bdef)
-    BWOHomes.Register("parties", bdef, 5)
-    return (best:getX() + best:getX2()) / 2, (best:getY() + best:getY2()) / 2
+    local mx, my = (best:getX() + best:getX2()) / 2, (best:getY() + best:getY2()) / 2
+    -- every game plays the music by itself for as long as the party lasts (BWOWeekClient)
+    BWOHomes.Register("parties", bdef, 5, {x = mx, y = my, song = "JukeboxParty" .. (1 + ZombRand(5))})
+    return mx, my
 end
 
 -- planks go on the inside

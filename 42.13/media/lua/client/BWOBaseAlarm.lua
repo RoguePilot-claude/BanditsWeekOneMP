@@ -9,7 +9,7 @@ local tick = 0
 
 local function silence(i)
     if playing[i] then
-        playing[i].emitter:stopAll()
+        playing[i].emitter:stopSound(playing[i].id)
         playing[i] = nil
     end
 end
@@ -30,8 +30,7 @@ local function onTick()
             silence(i)
             if getCell():getGridSquare(p[1], p[2], p[3]) then
                 local emitter = getWorld():getFreeEmitter(p[1], p[2], p[3])
-                BWOLayer.SoundHere(emitter, "ZSBuildingBaseAlert")
-                playing[i] = {emitter = emitter, start = now}
+                playing[i] = {emitter = emitter, id = BWOLayer.SoundHere(emitter, "ZSBuildingBaseAlert"), start = now}
                 getCell():addLamppost(IsoLightSource.new(p[1], p[2], p[3], 1, 0, 0, 12, 10))
             end
         end

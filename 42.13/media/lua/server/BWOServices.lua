@@ -55,7 +55,7 @@ BWOServices.Guard = function(player, args)
     if data.guards[name] == day then return answer(player, "\"We have nobody left for you today.\"") end
     if #ProjectALife.Companions.roster(ProjectALife.Companions.playerKey(player)) >= BWOFollowers.MAX then return answer(player, "You have too many people already.") end
     if player:getInventory():getCountTypeRecurse("Base.Money") < price then return answer(player, "You need $" .. price .. ".") end
-    local points = BWOUtils.GenerateSpawnPoints(player:getX(), player:getY(), 0, ZombRand(30, 40), 1)
+    local points = BWOUtils.GenerateSpawnPoints(player:getX(), player:getY(), 0, ZombRand(20, 26), 1)
     if #points == 0 or not BanditServer.Spawner.Clan(player, {cid = Bandit.clanMap.Security, size = 1, program = "Companion", occupation = "Security",
         hostile = false, hostileP = false, x = points[1].x, y = points[1].y, z = points[1].z}) then return answer(player, "\"We cannot get to you out there.\"") end
     data.guards[name] = day

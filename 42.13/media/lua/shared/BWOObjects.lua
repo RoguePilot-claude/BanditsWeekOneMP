@@ -64,14 +64,18 @@ local geFullContainer = function(square, objName)
     end
 end
 
--- a seat somebody is walking to: the next one looks for another
-local SEATS = {Chair = true, Couch = true, Seat = true, Seating = true, Bench = true, Pew = true, Chairs = true, ["Medical Stool"] = true, ["Picknic Table"] = true}
-local claims = {}
+-- a seat or till somebody is walking to: the next one looks for another
+local SEATS = {Register = true, Chair = true, Couch = true, Seat = true, Seating = true, Bench = true, Pew = true, Chairs = true, ["Medical Stool"] = true, ["Picknic Table"] = true}
+local claims, held = {}, {}
 local function claimed(x, y, z, bid)
     local c = claims[x .. "-" .. y .. "-" .. z]
     return c ~= nil and c.id ~= bid and c.till > getTimestampMs()
 end
-local function claim(x, y, z, bid) claims[x .. "-" .. y .. "-" .. z] = {id = bid, till = getTimestampMs() + 15000} end
+local function claim(x, y, z, bid, query)
+    local till = getTimestampMs() + 15000
+    claims[x .. "-" .. y .. "-" .. z] = {id = bid, till = till}
+    held[bid] = {x = x, y = y, z = z, query = query, till = till}
+end
 
 BWOObjects.Find = function (bandit, def, objName, mode)
     local seat = SEATS[objName] == true
@@ -88,6 +92,17 @@ BWOObjects.Find = function (bandit, def, objName, mode)
     local query = x1 .. "-" .. x2 .. "-" .. y1 .. "-" .. y2 .. "-" .. z .. "-" .. tostring(objName) .. "-" .. tostring(mode)
     local cache = BWOObjects.QueryCache
 
+    -- whoever has one keeps it: the search below also remembers "nothing free" for the others
+    local mine = seat and held[bid]
+    if mine and mine.query == query and mine.till > getTimestampMs() and not claimed(mine.x, mine.y, mine.z, bid) then
+        local square = cell:getGridSquare(mine.x, mine.y, mine.z)
+        local obj = square and not isTaken(square, bid) and getObj(square, objName)
+        if obj then
+            claim(mine.x, mine.y, mine.z, bid, query)
+            return obj
+        end
+    end
+
     -- Check cache for previous results
     local cacheDir = cache[dir]
     if cacheDir then
@@ -101,7 +116,7 @@ BWOObjects.Find = function (bandit, def, objName, mode)
                 if square and not isTaken(square, bid) and not (seat and claimed(result.x, result.y, result.z, bid)) then
                     local obj = (mode == "ContainerFull") and geFullContainer(square, objName) or getObj(square, objName)
                     if obj then
-                        if seat then claim(result.x, result.y, result.z, bid) end
+                        if seat then claim(result.x, result.y, result.z, bid, query) end
                         return obj
                     end
                 end
@@ -142,7 +157,7 @@ BWOObjects.Find = function (bandit, def, objName, mode)
 
     if seat and foundObj then
         local at = cache[dir][query].result
-        claim(at.x, at.y, at.z, bid)
+        claim(at.x, at.y, at.z, bid, query)
     end
     return foundObj
 end

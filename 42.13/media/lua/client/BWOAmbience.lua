@@ -17,7 +17,7 @@ local fallout = {volume = 0}
 
 local function stop(key)
     if playing[key] then
-        playing[key].emitter:stopAll()
+        playing[key].emitter:stopSound(playing[key].id)
         playing[key] = nil
     end
 end
@@ -34,9 +34,9 @@ local function places(player)
             elseif not playing[key] or getTimestampMs() - playing[key].since > place.length then
                 stop(key)
                 local emitter = getWorld():getFreeEmitter(at[1], at[2], 0)
-                BWOLayer.SoundHere(emitter, place.sound)
+                local id = BWOLayer.SoundHere(emitter, place.sound)
                 emitter:setVolumeAll(0.2)
-                playing[key] = {emitter = emitter, since = getTimestampMs()}
+                playing[key] = {emitter = emitter, id = id, since = getTimestampMs()}
             end
         end
     end

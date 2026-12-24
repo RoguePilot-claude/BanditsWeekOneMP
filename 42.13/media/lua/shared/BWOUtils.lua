@@ -1067,7 +1067,8 @@ BWOUtils.HasZoneType = function(x, y, z, zoneType)
     return false
 end
 
-BWOUtils.FindVehicleSpawnPoint = function(px, py, dmin, dmax)
+-- fits(x, y), if given, says whether a place is good enough
+BWOUtils.FindVehicleSpawnPoint = function(px, py, dmin, dmax, fits)
     
     -- detects orientation and width of the road
     local getInfo = function(x, y)
@@ -1132,7 +1133,7 @@ BWOUtils.FindVehicleSpawnPoint = function(px, py, dmin, dmax)
             local x = px + dx
             local y = py + dy
             local res = getInfo(x, y)
-            if res.valid then 
+            if res.valid and (not fits or fits(res.x, res.y)) then
                 table.insert(list, res)
             end
         end

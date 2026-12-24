@@ -8,6 +8,9 @@ require "BWOScenes"
 BWOClientEvents.Marker = function(params)
     if not params.cx or not params.cy or not params.icon then return end
     if not SandboxVars.Bandits.General_ArrivalIcon then return end
+    -- only a few markers fit; one too far away to be drawn must not push out a near one
+    local player = getSpecificPlayer(0)
+    if not player or BanditUtils.DistTo(player:getX(), player:getY(), params.cx, params.cy) >= 1000 then return end
     BanditEventMarkerHandler.set(getRandomUUID(), params.icon, params.time or 3600, params.cx, params.cy,
         {r = params.r or 1, g = params.g or 0, b = params.b or 0}, params.desc or "")
 end
@@ -37,11 +40,43 @@ BWOClientEvents.NukeDist = function(params)
     end
 end
 
+-- parties: music while they last; and once after joining, markers for what began before
+local music, caughtUp = {}, false
+local function parties(general)
+    local wa, on = general.wa or 0, {}
+    for _, h in pairs(general.parties or {}) do
+        if h.music and h.till and wa < h.till then
+            local key = h.music.x .. "-" .. h.music.y
+            on[key] = true
+            if not music[key] then
+                music[key] = {x = h.music.x, y = h.music.y, z = 0, sound = h.music.song, maxDist = 35}
+                BWOSound.AddToObject(music[key])
+            end
+            if not caughtUp then
+                BWOClientEvents.Marker({icon = "media/ui/concert.png", desc = "Party", cx = h.music.x, cy = h.music.y, r = 1, g = 0.7, b = 0.8})
+            end
+        end
+    end
+    for key, tab in pairs(music) do
+        if not on[key] then
+            BWOSound.RemoveFromObject(tab)
+            music[key] = nil
+        end
+    end
+    if not caughtUp and wa < (BWOGMD.Get().protestsTill or 0) then
+        for _, p in pairs(BWOGMD.Get().protests or {}) do
+            BWOClientEvents.Marker({icon = "media/ui/protests.png", desc = "Protests", cx = p.x, cy = p.y, r = 0, g = 1, b = 0, time = 28800})
+        end
+    end
+    caughtUp = true
+end
+
 local appliedPower = nil
 
 local function everyOneMinute()
     local general = BWOGMD.Get().general
     if not general then return end
+    if general.gameStarted and general.wa and getSpecificPlayer(0) then parties(general) end
 
     if general.power ~= nil and general.power ~= appliedPower then
         BWOWeek.ApplyPower(general.power)

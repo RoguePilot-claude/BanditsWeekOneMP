@@ -74,6 +74,13 @@ BWOSound.RemoveGlobal = function(tab)
     end
 end
 
+-- the game takes a free emitter back when its sound is over and gives it to somebody else,
+-- so only our own sound is stopped, and every new sound gets a new emitter
+local function silence(effect)
+    if effect.emitter and effect.sid then effect.emitter:stopSound(effect.sid) end
+    effect.emitter, effect.sid = nil, nil
+end
+
 BWOSound.AddToObject = function(tab)
     if not tab.sound then return end
 
@@ -82,7 +89,7 @@ BWOSound.AddToObject = function(tab)
         if effect.x == tab.x and effect.y == tab.y and effect.z == tab.z then
             duplicate = true
             if effect.sound ~= tab.sound then
-                if effect.emitter then effect.emitter:stopAll() end
+                silence(effect)
                 effect.sound = tab.sound
             end
             break
@@ -97,9 +104,7 @@ end
 BWOSound.RemoveFromObject = function(tab)
     for i, effect in ipairs(BWOSound.objects) do
         if effect.x == tab.x and effect.y == tab.y and effect.z == tab.z then
-            if effect.emitter then
-                effect.emitter:stopAll()
-            end
+            silence(effect)
             table.remove(BWOSound.objects, i)
             break
         end
@@ -140,24 +145,12 @@ local function onTick()
             local maxDist = effect.maxDist or BWOSound.maxDist
             if math.abs(effect.x - px) < maxDist and math.abs(effect.y - py) < maxDist and math.abs(effect.z - pz) < 1 then
 
-                if not effect.emitter then
+                if not (effect.emitter and effect.sid and effect.emitter:isPlaying(effect.sid)) then
                     effect.emitter = world:getFreeEmitter(effect.x, effect.y, effect.z)
-                end
-
-                if effect.emitter then
-                    effect.emitter:setPos(effect.x, effect.y, effect.z)
-                    if not effect.emitter:isPlaying(effect.sound) then
-                        local sid = BWOLayer.SoundHere(effect.emitter, effect.sound)
-                        effect.sid = sid
-                        -- print (effect.sound .. " x: " .. effect.x .. " y: " .. effect.y .. " z: " .. effect.z)
-                    end
+                    effect.sid = BWOLayer.SoundHere(effect.emitter, effect.sound)
                 end
             else
-                if effect.emitter then
-                    effect.emitter:stopAll()
-                    effect.emitter:tick()
-                    effect.emitter = nil
-                end
+                silence(effect)
             end
         end
     end

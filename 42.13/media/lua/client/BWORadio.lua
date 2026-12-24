@@ -38,6 +38,13 @@ end
 BWORadio.PlaySound = function(device, sound)
     local emitter, wemitter, vehicle, id = getEmitter(device)
     if emitter and id then
+        -- ours from now on; otherwise the game gives it away before the first sound starts
+        getWorld():takeOwnershipOfEmitter(wemitter)
+        local old = BWORadio.cache[id]
+        if old and old.wemitter then
+            old.wemitter:stopAll()
+            getWorld():returnOwnershipOfEmitter(old.wemitter)
+        end
         BWORadio.cache[id] = {
             device = device,
             vehicle = vehicle,

@@ -87,6 +87,24 @@ Events.OnMechanicActionDone.Add(function(player, success)
     payRepair(player)
 end)
 
+-- the server does not tell how a repair of a part went, so look whether its condition went up
+local fixing = {}
+local function conditionOf(part)
+    local item = part:getInventoryItem()
+    return item and item:getCondition() or part:getCondition()
+end
+Events.OnTick.Add(function()
+    for i = #fixing, 1, -1 do
+        local work = fixing[i]
+        if repaired[work.key] or getTimestampMs() > work.till then table.remove(fixing, i)
+        elseif conditionOf(work.part) > work.before then
+            table.remove(fixing, i)
+            repaired[work.key] = true
+            BWOItemTransfer.Earn(getSpecificPlayer(0), work.pay)
+        end
+    end
+end)
+
 local JUNK = {Junk = true, Trash = true, Ammunition = true, JunkFood = true, JunkWeapons = true}
 local function onAction(data)
     local player = data.character
@@ -105,9 +123,11 @@ local function onAction(data)
         local key = vehicle and vehicle:getMechanicalID() .. action .. (action == "ISRepairEngine" and "" or part:getId()) .. getGameTime():getNightsSurvived()
         if key and not repaired[key] then
             local skill = math.max(player:getPerkLevel(action == "ISFixVehiclePartAction" and Perks.MetalWelding or Perks.Mechanics), 1)
+            if action == "ISFixVehiclePartAction" then
+                if data.bwoBefore then table.insert(fixing, {key = key, pay = skill * 5, part = part, before = data.bwoBefore, till = getTimestampMs() + 8000}) end
+                return
+            end
             repair = {key = key, pay = action == "ISRepairEngine" and skill * 20 or skill * 5, at = getTimestampMs()}
-            -- the server only tells how it went for these two
-            if action == "ISFixVehiclePartAction" then repairResult = {success = true, at = getTimestampMs()} end
             payRepair(player)
         end
     elseif action == "ISForageAction" and isJob(player, "PARK_RANGER") then
@@ -194,6 +214,13 @@ local function install()
         BWOWork.fuelStop = true
         payOnStop(ISRefuelFromGasPump, "tankStart", "tankTarget")
         payOnStop(ISTakeFuel, "itemStart", "itemTarget")
+    end
+    if not BWOWork.fixStart and ISFixVehiclePartAction then
+        BWOWork.fixStart = ISFixVehiclePartAction.start
+        function ISFixVehiclePartAction:start()
+            self.bwoBefore = conditionOf(self.vehiclePart)
+            BWOWork.fixStart(self)
+        end
     end
     if BWOWork.fitnessEvent or not ISFitnessAction then return end
     BWOWork.fitnessEvent = ISFitnessAction.animEvent

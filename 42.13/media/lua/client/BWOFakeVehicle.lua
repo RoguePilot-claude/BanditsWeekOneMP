@@ -13,8 +13,7 @@ local PLAYER_CLOSE_DISTANCE = 70
 local function newCar(id, model, x, y, rot)
     local m = BWOTraffic.models[model] or BWOTraffic.models[1]
     return {id = id, parts = BWOFakeVehicleParts.InstanceParts(m[1], m[2]), x = x, y = y, z = 0, rot = rot, steer = 0, speed = 0,
-            route = {}, index = 1,
-            emitter = getWorld():getFreeEmitter(x, y, 0), emitter2 = getWorld():getFreeEmitter(x, y, 0)}
+            route = {}, index = 1}
 end
 
 -- a car that only this player sees, for the debug menu
@@ -29,18 +28,23 @@ function BWOFakeVehicle.Add(params)
     table.insert(BWOFakeVehicle.tab, car)
 end
 
-local function playSoundVehicle(vehicle, soundName)
-    vehicle.emitter:setPos(vehicle.x, vehicle.y, vehicle.z)
-    if not vehicle.emitter:isPlaying(soundName) then
-        BWOLayer.SoundHere(vehicle.emitter, soundName)
+-- the game takes a free emitter back when its sound is over, so every sound gets a new one
+local function play(vehicle, slot, soundName)
+    local s = vehicle[slot]
+    if s and s.emitter:isPlaying(s.id) then
+        s.emitter:setPos(vehicle.x, vehicle.y, vehicle.z)
+        if s.name == soundName then return end
     end
+    local emitter = getWorld():getFreeEmitter(vehicle.x, vehicle.y, vehicle.z)
+    vehicle[slot] = {emitter = emitter, name = soundName, id = BWOLayer.SoundHere(emitter, soundName)}
 end
+local function playSoundVehicle(vehicle, soundName) play(vehicle, "sound", soundName) end
 
-local function playSoundVehicle2(vehicle, soundName)
-    vehicle.emitter2:setPos(vehicle.x, vehicle.y, vehicle.z)
-    if not vehicle.emitter2:isPlaying(soundName) then
-        BWOLayer.SoundHere(vehicle.emitter2, soundName)
-    end
+local function horn(vehicle)
+    local now = getTimestampMs()
+    if (vehicle.hornAt or 0) > now then return end
+    vehicle.hornAt = now + 5000 + ZombRand(8000)
+    play(vehicle, "horn", "BWOCarHorn")
 end
 
 ------------------------------------------------
@@ -161,8 +165,10 @@ end
 ------------------------------------------------
 local function remove(index)
     local vehicle = BWOFakeVehicle.tab[index]
-    vehicle.emitter:stopAll()
-    vehicle.emitter2:stopAll()
+    for _, slot in ipairs({"sound", "horn"}) do
+        local s = vehicle[slot]
+        if s then s.emitter:stopSound(s.id) end
+    end
     table.remove(BWOFakeVehicle.tab, index)
 end
 
@@ -261,7 +267,7 @@ local function onTick()
         local blocked = vehicle.blocked or BWOTraffic.InFront(vehicle, px, py, player:getVehicle() and 1.2 or 0.4, 6)
         if blocked then
             if vehicle.speed > 3 then playSoundVehicle(vehicle, "VehicleHandBrake") end
-            playSoundVehicle2(vehicle, "BWOCarHorn")
+            horn(vehicle)
         end
         if vehicle.own then BWOTraffic.Extend(vehicle, graph, 6) end
         BWOTraffic.Show(vehicle, graph, dt, blocked)

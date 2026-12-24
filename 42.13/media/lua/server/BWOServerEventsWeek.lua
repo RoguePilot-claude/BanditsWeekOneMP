@@ -69,10 +69,7 @@ BWOServerEvents.BuildingHome = function(params)
                 done[key] = true
                 BanditServer.Commands.BaseUpdate(players[i], {x = def:getX(), y = def:getY(), x2 = def:getX2(), y2 = def:getY2()})
                 if BWORooms.IsResidential(building) then BWOHomes.Register("homes", def) end
-                if params.party then
-                    local mx, my = BWOHomes.Party(players[i], def, 12)
-                    if mx then sendAll("WorldSound", {cx = mx, cy = my, cz = 0, sound = "JukeboxParty" .. (1 + ZombRand(5)), volume = 1}) end
-                end
+                if params.party then BWOHomes.Party(players[i], def, 12) end
             end
         end
     end
@@ -153,7 +150,6 @@ BWOServerEvents.BuildingParty = function(params)
 
         local mx, my = BWOHomes.Party(player, bdef, intensity)
         if not mx then return end
-        sendAll("WorldSound", {cx = mx, cy = my, cz = 0, sound = "JukeboxParty" .. (1 + ZombRand(5)), volume = 1})
         marker("media/ui/concert.png", "Party", mx, my, PINK)
     end)
 end
@@ -207,6 +203,7 @@ BWOServerEvents.protests = {
 BWOServerEvents.ProtestAll = function(params)
     local gmd = BWOGMD.Get()
     gmd.protests = {}
+    gmd.protestsTill = (gmd.general.wa or 0) + 8
     for _, p in ipairs(BWOServerEvents.protests) do
         table.insert(gmd.protests, {x = p[1], y = p[2], z = 0})
         marker("media/ui/protests.png", "Protests", p[1], p[2], GREEN, 28800)

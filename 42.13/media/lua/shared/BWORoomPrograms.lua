@@ -895,8 +895,8 @@ BWORoomPrograms.restaurant = function(bandit, def)
 
     if brain.cid == Bandit.clanMap.Waiter then
 
-        local register = BWOObjects.Find(bandit, def, "Register")
-        if register and math.abs(id) % 2 == 0 then
+        local register = math.abs(id) % 2 == 0 and BWOObjects.Find(bandit, def, "Register")
+        if register then
             local facing = register:getSprite():getProperties():get("Facing")
             local square
             if facing == "S" then square = register:getSquare():getS() end
@@ -1234,8 +1234,8 @@ BWORoomPrograms.bar = function(bandit, def)
     local brain = BanditBrain.Get(bandit)
 
     if brain.cid == Bandit.clanMap.Waiter then
-        local register = BWOObjects.Find(bandit, def, "Register")
-        if register and math.abs(id) % 2 == 0 then
+        local register = math.abs(id) % 2 == 0 and BWOObjects.Find(bandit, def, "Register")
+        if register then
             local facing = register:getSprite():getProperties():get("Facing")
             local square
             if facing == "S" then square = register:getSquare():getS() end

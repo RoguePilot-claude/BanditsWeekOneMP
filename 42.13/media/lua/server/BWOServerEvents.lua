@@ -565,7 +565,14 @@ BWOServerEvents.SpawnGroupVehicle = function(params)
         local px, py, pz = playerSelected:getX(), playerSelected:getY(), playerSelected:getZ()
 
         -- spawn point selection
-        local res = BWOUtils.FindVehicleSpawnPoint(px, py, distMin, distMax)
+        -- far enough from everybody, not only from the player who was picked
+        local all = BWOUtils.GetAllPlayers()
+        local res = BWOUtils.FindVehicleSpawnPoint(px, py, distMin, distMax, function(x, y)
+            for _, p in ipairs(all) do
+                if BanditUtils.DistTo(x, y, p:getX(), p:getY()) < distMin then return false end
+            end
+            return true
+        end)
 
         if res.valid then
             dprint("[SERVER_EVENT][INFO][SpawnGroupVehicle] VEHICLE SPOTS SELECTED X: " .. res.x .. " Y:" .. res.y, 3)

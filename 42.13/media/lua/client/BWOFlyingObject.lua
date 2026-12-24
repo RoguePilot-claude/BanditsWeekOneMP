@@ -112,7 +112,7 @@ BWOFlyingObject.Process = function()
 
         if effect.frame > effect.frameCnt and effect.rep >= effect.cycles then
             if effect.sound and effect.emitter then
-                effect.emitter:stopSoundByName(effect.sound)
+                effect.emitter:stopSound(effect.sid)
             end
             table.remove(BWOFlyingObject.tab, i)
         else
@@ -121,7 +121,8 @@ BWOFlyingObject.Process = function()
                 effect.frame = 1
             end
 
-            if effect.soundMode and effect.sound and effect.emitter then
+            -- once the sound is over, the emitter belongs to somebody else
+            if effect.soundMode and effect.sound and effect.emitter and effect.emitter:isPlaying(effect.sid) then
                 if effect.soundMode == "exact" then
                     -- Doppler pitch adjustment
                     local dist = math.sqrt((effect.x - px)^2 + (effect.y - py)^2)
