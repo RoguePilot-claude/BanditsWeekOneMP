@@ -70,6 +70,16 @@ BWOWeek.Buys = function(brain)
     return brain.cid ~= nil and (brain.cid == c.ShopAssistant or brain.cid == c.Fossoil or brain.cid == c.Gas2Go) and not brain.masterName
 end
 
+-- Most people in town are only there to fill it: they walk about, run from zombies and get sick, but nobody can
+-- talk to them and they take no interest in anything. That keeps the game fast. Everybody works it out from the number.
+BWOWeek.Extra = function(brain)
+    if not brain or not brain.id or brain.masterName or brain.led or brain.cured or brain.hostile or brain.hostileP or brain.angryAt then return false end
+    local program = brain.program and brain.program.name
+    if program == "Walker" or program == "Runner" then return brain.id % 5 > 0 end
+    if program == "Inhabitant" then return brain.id % 5 > 1 and not BWOWeek.Buys(brain) end
+    return false
+end
+
 -- a bodyguard, ordered by phone
 BWOWeek.GuardPrice = function() return math.floor(200 * BWOWeek.PriceFactor()) end
 

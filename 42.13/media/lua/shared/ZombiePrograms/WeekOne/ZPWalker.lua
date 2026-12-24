@@ -36,6 +36,14 @@ local function pedestrian(baseWalk)
         end
         if BWOLayer.HealthShare(bandit) < 0.8 then walkType = "Limp" end
 
+        -- the crowd: long walks and long rests, nothing else
+        if BWOWeek.Extra(brain) then
+            if walkType == "Walk" and ZombRand(8) == 0 then return go({{action = "Time", anim = BanditUtils.Choice({"ShiftWeight", "ChewNails", "PullAtCollar"}), time = 500}}) end
+            local tasks = BanditPrograms.FollowRoad(bandit, walkType, 18)
+            if not tasks or #tasks == 0 then tasks = BanditPrograms.GoSomewhere(bandit, walkType) end
+            return go(tasks)
+        end
+
         local scene = BWOScenes.React(bandit, id)
         if scene and #scene > 0 then return go(scene) end
 

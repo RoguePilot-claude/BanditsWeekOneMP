@@ -19,7 +19,7 @@ This fork is not made or endorsed by him.
 - Sell jewellery and watches to the staff of a shop, up to $200 a day.
 - Orders for a fight: hold fire, no guns, pick up what they can use.
 - Works next to other mods. If the server has Gunz of Marz or Brita's Armor Pack (B42), some people carry their guns and wear their armour (an option sets how many).
-- Talk to people by typing in the normal chat, or by right-clicking them.
+- Talk to people by typing in the normal chat, or by right-clicking them. Most passers-by are only a crowd and do not talk; this keeps the game fast.
 
 ## Trying it
 1. Subscribe to Project A-Life NPCs (Workshop ID 3803984183).

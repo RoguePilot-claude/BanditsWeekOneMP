@@ -171,7 +171,8 @@ BanditPrograms.FallbackAction = function(bandit)
     return tasks
 end
 
-BanditPrograms.FollowRoad = function(bandit, walkType)
+-- length: tiles in one go, 8 if not given
+BanditPrograms.FollowRoad = function(bandit, walkType, length)
 
     local function getGroundQuality(square)
         local quality
@@ -279,7 +280,7 @@ BanditPrograms.FollowRoad = function(bandit, walkType)
 
     local direction = bandit:getForwardDirection()
     local angle = direction:getDirection()
-    direction:setLength(8)
+    direction:setLength(length or 8)
 
     local options = {}
     options[1] = {} -- pavements
@@ -301,7 +302,9 @@ BanditPrograms.FollowRoad = function(bandit, walkType)
             local square = cell:getGridSquare(vx, vy, vz)
             if square and square:isOutside() then
                 local groundQuality = getGroundQuality(square)
-                if groundQuality then
+                if groundQuality == 1 then       -- nothing better can come, do not look at the rest
+                    return {BanditUtils.GetMoveTask(0, vx, vy, vz, walkType, 2, false)}
+                elseif groundQuality then
                     table.insert(options[groundQuality], {x=vx, y=vy, z=vz})
                 end
             end

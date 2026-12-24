@@ -14,6 +14,7 @@ Events.OnServerCommand.Add(function(module, command, args)
 end)
 local last, frames = 0, 0
 local lastFrame, longest, over50, over100 = 0, 0, 0, 0
+local seen, came, went, drove = {}, 0, 0, false
 Events.OnTick.Add(function()
     local now = getTimestampMs()
     frames = frames + 1
@@ -22,6 +23,14 @@ Events.OnTick.Add(function()
     if ms > longest then longest = ms end
     if ms > 50 then over50 = over50 + 1 end
     if ms > 100 then over100 = over100 + 1 end
+    -- people who got or lost a body; the list is a new one after every look around (twice a second)
+    local around = BanditZombie.CacheLightB
+    if around ~= seen then
+        for id in pairs(around) do if not seen[id] then came = came + 1 end end
+        for id in pairs(seen) do if not around[id] then went = went + 1 end end
+        seen = around
+        drove = drove or getPlayer() ~= nil and getPlayer():getVehicle() ~= nil
+    end
     if now - last < 30000 or not getPlayer() then return end
     local fps = last > 0 and math.floor(frames * 1000 / (now - last) + 0.5) or nil
     last, frames = now, 0
@@ -29,6 +38,10 @@ Events.OnTick.Add(function()
     for _ in pairs(BanditZombie.CacheLightB) do people = people + 1 end
     local cars, bodies = BWOFakeVehicle and #BWOFakeVehicle.tab or 0, getCell():getZombieList():size()
     local text = "fps " .. tostring(fps) .. " longest " .. longest .. " over50 " .. over50 .. " over100 " .. over100 .. " cars " .. cars .. " drawn " .. (BWOFakeVehicle and BWOFakeVehicle.drawn or 0) .. " bodies " .. bodies .. " people " .. people .. " asked " .. s.asked .. " walks " .. s.moves .. " refused " .. s.refused .. " tasks " .. s.tasks .. " errors " .. s.errors .. " anim refused " .. tostring(s.animRefused) .. " " .. tostring(s.animWhy) .. " | ms:" .. BWOTime.Text()
+    local ok, more = pcall(function() return BWOSmooth.Text() end)
+    if ok then text = text .. more end
+    text = text .. " | came " .. came .. " went " .. went .. " driving " .. tostring(drove)
+    came, went, drove = 0, 0, false
     longest, over50, over100 = 0, 0, 0
     if BWOFakeVehicle then BWOFakeVehicle.drawn = 0 end
     print("[BWO] " .. text)

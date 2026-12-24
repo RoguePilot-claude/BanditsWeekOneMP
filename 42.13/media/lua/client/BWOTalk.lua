@@ -176,7 +176,7 @@ local function onMenu(playerNum, context, worldobjects, test)
         local dist = BanditUtils.DistTo(light.x, light.y, square:getX() + 0.5, square:getY() + 0.5)
         if dist < best and BanditUtils.DistTo(light.x, light.y, player:getX(), player:getY()) < RANGE then
             local b, br = alive(id)
-            if b and math.floor(b:getZ()) == math.floor(player:getZ()) then best, bandit, brain = dist, b, br end
+            if b and not BWOWeek.Extra(br) and math.floor(b:getZ()) == math.floor(player:getZ()) then best, bandit, brain = dist, b, br end
         end
     end
     if not bandit then return end

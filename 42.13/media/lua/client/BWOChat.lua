@@ -55,7 +55,7 @@ local function closest(player)
         local dist = BanditUtils.DistTo(light.x, light.y, player:getX(), player:getY())
         if dist < best then
             local b, br = BWOTalk.Alive(i)
-            if b and math.floor(b:getZ()) == math.floor(player:getZ()) and (not br.masterName or br.masterName == player:getUsername()) then
+            if b and not BWOWeek.Extra(br) and math.floor(b:getZ()) == math.floor(player:getZ()) and (not br.masterName or br.masterName == player:getUsername()) then
                 best, bandit, brain, id = dist, b, br, i
             end
         end
