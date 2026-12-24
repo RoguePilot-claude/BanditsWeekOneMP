@@ -76,7 +76,7 @@ local function pickPlayer()
             local best, dist = nil, 35
             for _, p in ipairs(BWOUtils.GetAllPlayers()) do
                 local d = BanditUtils.DistTo(light.x, light.y, p:getX(), p:getY())
-                if p:isAlive() and d < dist then best, dist = p, d end
+                if p:isAlive() and not BanditPlayer.IsGhost(p) and d < dist then best, dist = p, d end
             end
             if best then BWOAnger.Set(id, best, 120, true) end
         end
