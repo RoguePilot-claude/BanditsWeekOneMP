@@ -99,6 +99,7 @@ local function putCopy(copy, square, gx, gy, gz, offX, offY, offZ)
         -- the game lays every item flat when it is put down; without this the wheels lie on their side
         copy.item:setWorldXRotation(copy.xrot)
         copy.item:setWorldYRotation(copy.yrot)
+        copy.item:setWorldZRotation(copy.angle)
         copy.obj = copy.item:getWorldItem()
         copy.gx, copy.gy, copy.gz = gx, gy, gz
     end
@@ -129,7 +130,10 @@ local function updatePart(part, vehicle)
     local wx, wy, wz = transformPart(part, vehicle)
     local gx, gy, gz = floor(wx), floor(wy), floor(wz)
     local square = getCell():getGridSquare(gx, gy, gz)
-    if not square then return end
+    if not square then
+        removePart(part)            -- driven out of the loaded part of the map
+        return
+    end
     local offX, offY, offZ = wx - gx, wy - gy, wz - gz
 
     local wanted = (90 + deg(vehicle.rot + (part.steerRot and vehicle.steer or 0)) + (part.zrot or 0)) % 360
@@ -176,6 +180,41 @@ local function updatePart(part, vehicle)
 
     putCopy(front, square, gx, gy, gz, offX, offY, offZ)
     if part._turning then putCopy(part._back, square, gx, gy, gz, offX, offY, offZ) end
+end
+
+------------------------------------------------
+-- The game keeps a drawing of every piece of the map (8 x 8 tiles) and only draws it again when it is
+-- told that something changed. The body and the wheels can be in two pieces, so all of them are
+-- told at the same moment; or the wheels move on while the old picture of the body stays.
+------------------------------------------------
+local REDRAW_MS = 100
+local redrawFails = false
+local function redraw(vehicle, now)
+    if redrawFails or now - (vehicle.drawnAt or 0) < REDRAW_MS then return end
+    local body = vehicle.parts.body and vehicle.parts.body._front
+    local angle = body and body.angle
+    if vehicle.drawnX and math.abs(vehicle.x - vehicle.drawnX) + math.abs(vehicle.y - vehicle.drawnY) < 0.02
+        and vehicle.drawnRot == vehicle.rot and vehicle.drawnAngle == angle and vehicle.drawnSteer == vehicle.steer then return end
+    if not isOnScreen(vehicle.x, vehicle.y, vehicle.z) and not (body and body.obj and isOnScreen(body.gx, body.gy, body.gz)) then return end
+    vehicle.drawnAt, vehicle.drawnX, vehicle.drawnY = now, vehicle.x, vehicle.y
+    vehicle.drawnRot, vehicle.drawnAngle, vehicle.drawnSteer = vehicle.rot, angle, vehicle.steer
+    local told = {}
+    for _, part in pairs(vehicle.parts) do
+        for _, copy in pairs({part._front, part._back}) do
+            if copy.obj then
+                local piece = floor(copy.gx / 8) .. "," .. floor(copy.gy / 8) .. "," .. copy.gz
+                if not told[piece] then
+                    told[piece] = true
+                    local ok, err = pcall(function() copy.obj:invalidateRenderChunkLevel(FBORenderChunk.DIRTY_REDRAW) end)
+                    if not ok then
+                        redrawFails = true
+                        print("[BWO][ERR] car redraw: " .. tostring(err))
+                        return
+                    end
+                end
+            end
+        end
+    end
 end
 
 ------------------------------------------------
@@ -348,6 +387,7 @@ local function onTick()
             if close then updatePart(part, vehicle) else removePart(part, vehicle) end
         end
         if close then
+            redraw(vehicle, getTimestampMs())
             for i = 1, 4 do
                 local lx, ly, lz = getFrontPosition(vehicle, i * i + 2)
                 cell:addLamppost(IsoLightSource.new(lx, ly, lz, LIGHT_COLOR.r, LIGHT_COLOR.g, LIGHT_COLOR.b, i * i, 1))
