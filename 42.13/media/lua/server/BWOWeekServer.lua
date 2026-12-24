@@ -37,7 +37,7 @@ BWOWeekServer.LimitZombies = function()
 
     local queue = GetBanditModData().Queue or {}
     local list = getCell():getZombieList()
-    local cnt, removed = 0, 0
+    local cnt, removed, bodies = 0, 0, {}
     for i = list:size() - 1, 0, -1 do
         local zombie = list:get(i)
         local id = BanditUtils.GetZombieID(zombie)
@@ -45,12 +45,15 @@ BWOWeekServer.LimitZombies = function()
         if not (cluster and cluster[id]) and not queue[id] and zombie:isAlive() and not zombie:isReanimatedPlayer() then
             cnt = cnt + 1
             if cnt > max then
+                table.insert(bodies, zombie:getOnlineID())
                 zombie:removeFromWorld()
                 zombie:removeFromSquare()
                 removed = removed + 1
             end
         end
     end
+    -- else the players keep seeing them for a few seconds, and the NPCs shoot at them
+    if removed > 0 then sendServerCommand("BWOGone", "Bodies", {ids = bodies}) end
     return removed
 end
 
@@ -200,7 +203,7 @@ end
 local function onTick(ticks)
     if not isServer() then return end
     processBurns()
-    if ticks % 10 == 0 then BWOWeekServer.LimitZombies() end
+    BWOWeekServer.LimitZombies()       -- every tick: most are gone before anybody has seen them
 end
 
 Events.OnServerStarted.Remove(onServerStarted)

@@ -96,6 +96,8 @@ local function board(player, vehicle)
             local list = rides()[username] or {}
             rides()[username] = list
             table.insert(list, {brain = brain, vehicle = vehicle:getId()})
+            -- first the body, then the brain: a body without a brain is a zombie
+            sendServerCommand("BWOGone", "Remove", {id = id})
             cluster[id] = nil
             TransmitBanditCluster(id)
             zombie:removeFromWorld()
