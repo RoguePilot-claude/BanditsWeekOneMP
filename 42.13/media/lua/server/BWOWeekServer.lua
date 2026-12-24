@@ -129,7 +129,84 @@ BWOWeekServer.BurnArea = function(x, y, r)
     for _, b in ipairs(burns) do
         if BWOUtils.IsInCircle(x, y, b.x, b.y, r / 2) then return end
     end
-    table.insert(burns, {x = x, y = y, r = r, row = -r})
+    -- a place burns once: what the players repair or build there afterwards stays
+    local gmd = BWOGMD.GetServer()
+    gmd.burnt = gmd.burnt or {}
+    local before = {}
+    for _, b in ipairs(gmd.burnt) do
+        if BWOUtils.IsInCircle(x, y, b.x, b.y, r + b.r) then table.insert(before, {x = b.x, y = b.y, r = b.r}) end
+    end
+    table.insert(gmd.burnt, {x = x, y = y, r = r})
+    table.insert(burns, {x = x, y = y, r = r, row = -r, before = before})
+end
+
+-- parts of the bombed cities that were not loaded when the bombs fell burn when somebody gets there
+local function burnNew()
+    if not BWOGMD.Get().general.nuked or #burns > 0 then return end
+    for _, player in ipairs(BWOUtils.GetAllPlayers()) do
+        local x, y = math.floor(player:getX()), math.floor(player:getY())
+        if BWOWeek.InNuke(x, y) then
+            local known = false
+            for _, b in ipairs(BWOGMD.GetServer().burnt or {}) do
+                if BWOUtils.IsInCircle(x, y, b.x, b.y, 45) then known = true; break end
+            end
+            if not known then BWOWeekServer.BurnArea(x, y, 80); return end
+        end
+    end
+end
+
+-- the first name that fits counts, so the special ones come first
+local WRECKS = {{"NormalCarPolice", "NormalCarBurntPolice"}, {"CarLights", "NormalCarBurntPolice"}, {"Taxi", "TaxiBurnt"}, {"CarLuxury", "LuxuryCarBurnt"},
+    {"LuxuryCar", "LuxuryCarBurnt"}, {"CarNormal", "CarNormalBurnt"}, {"CarStationWagon", "CarNormalBurnt"}, {"ModernCar", "ModernCar02Burnt"},
+    {"SmallCar02", "SmallCar02Burnt"}, {"CarSmall02", "SmallCar02Burnt"}, {"SmallCar", "SmallCarBurnt"}, {"CarSmall", "SmallCarBurnt"},
+    {"SportsCar", "SportsCarBurnt"}, {"OffRoad", "OffRoadBurnt"}, {"SUV", "SUVBurnt"}, {"PickUpVanLights", "PickUpVanLightsBurnt"},
+    {"PickUpVan", "PickUpVanBurnt"}, {"PickUpTruck", "PickupBurnt"}, {"VanAmbulance", "AmbulanceBurnt"}, {"VanRadio", "VanRadioBurnt"},
+    {"VanSeats", "VanSeatsBurnt"}, {"Van", "VanBurnt"}}
+
+-- cars that stood in the blast are burnt out; the ones with somebody in them are left alone
+BWOWeekServer.BurnCars = function(x, y, r)
+    local found, list = {}, {}
+    for sx = x - r, x + r, 2 do
+        for sy = y - r, y + r, 2 do
+            local square = getCell():getGridSquare(sx, sy, 0)
+            local vehicle = square and square:getVehicleContainer()
+            if vehicle then list[vehicle] = true end
+        end
+    end
+    for vehicle in pairs(list) do
+        local name = vehicle:getScriptName() or ""
+        if not string.find(name, "Burnt", 1, true) and BWOUtils.IsInCircle(vehicle:getX(), vehicle:getY(), x, y, r) then
+            local empty = true
+            for seat = 0, vehicle:getMaxPassengers() - 1 do
+                if vehicle:getCharacter(seat) then empty = false end
+            end
+            for _, wreck in ipairs(WRECKS) do
+                if empty and string.find(name, wreck[1], 1, true) then table.insert(found, {vehicle, "Base." .. wreck[2]}); break end
+            end
+        end
+    end
+    local burnt = 0
+    for _, f in ipairs(found) do
+        local vehicle, square = f[1], f[1]:getSquare()
+        if square then
+            local ax, ay, az = vehicle:getAngleX(), vehicle:getAngleY(), vehicle:getAngleZ()
+            vehicle:permanentlyRemove()
+            local wreck = addVehicleDebug(f[2], IsoDirections.S, nil, square)
+            if wreck then
+                wreck:setAngles(ax, ay, az)
+                burnt = burnt + 1
+            end
+        end
+    end
+    print("[BWO] " .. burnt .. " cars burnt out")
+    return burnt
+end
+
+local function litter(square)
+    if ZombRand(40) > 0 or not square:isOutside() or not square:isFree(false) then return end
+    local object = IsoObject.new(square, ZombRand(3) == 0 and "floors_burnt_01_1" or "trash_01_" .. ZombRand(54), "")
+    square:AddSpecialObject(object)
+    object:transmitCompleteItemToClients()
 end
 
 local function processBurns()
@@ -138,15 +215,26 @@ local function processBurns()
     local cell = getCell()
     local y = burn.y + burn.row
     for x = burn.x - burn.r, burn.x + burn.r do
-        if BWOUtils.IsInCircle(x, y, burn.x, burn.y, burn.r) then
+        local fresh = BWOUtils.IsInCircle(x, y, burn.x, burn.y, burn.r)
+        for _, b in ipairs(fresh and burn.before or {}) do
+            if BWOUtils.IsInCircle(x, y, b.x, b.y, b.r) then fresh = false; break end
+        end
+        if fresh then
             for z = 0, 7 do
                 local square = cell:getGridSquare(x, y, z)
-                if square then square:BurnWalls(false, true) end
+                if square then
+                    square:BurnWalls(false, true)
+                    if z == 0 then litter(square) end
+                end
             end
         end
     end
     burn.row = burn.row + 1
-    if burn.row > burn.r then table.remove(burns, 1) end
+    if burn.row > burn.r then
+        table.remove(burns, 1)
+        local ok, err = pcall(BWOWeekServer.BurnCars, burn.x, burn.y, burn.r)
+        if not ok then print("[BWO][ERR] burnt cars: " .. tostring(err)) end
+    end
 end
 
 local function setVar(name, value)
@@ -198,6 +286,7 @@ BWOWeekServer.Minute = function()
     BWOPlaceEvents.Process()
     BWOStreets.Update(wa)
     BWOInhabitants.Update(wa)
+    burnNew()
     BWOEmergency.Minute()
     BWOSurvivors.Update(wa)
     BWOStoryServer.Minute()

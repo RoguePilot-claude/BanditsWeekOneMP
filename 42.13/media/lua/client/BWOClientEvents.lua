@@ -57,11 +57,10 @@ BWOClientEvents.FlyingObject = function(params)
     local dir = params.dir and params.dir or 0
     local sound = params.sound and params.sound or nil
     local soundMode = params.soundMode and params.soundMode or "exact"
-    local rotors = params.rotors and params.rotors or true
-    local lights = params.lights and params.lights or true
+    local rotors = params.rotors ~= false
+    local lights = params.lights ~= false
     local projectiles = params.projectiles and params.projectiles or false
 
-    getCore():setOptionUIRenderFPS(60)
 
     local effect = {}
     effect.cx = cx
@@ -117,6 +116,10 @@ BWOClientEvents.JetfighterWeapon = function(params)
         local armament = armaments[weapon]
         armament(cx, cy, boxSize, dir)
     end
+end
+
+BWOClientEvents.Music = function(params)
+    if params.sound then BWOMusic.Play(params.sound) end
 end
 
 -- params: sound

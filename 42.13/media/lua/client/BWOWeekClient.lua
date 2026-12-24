@@ -1,5 +1,6 @@
 require "BWOClientEvents"
 require "BWOWeek"
+require "BWOScenes"
 
 -- Client side of the full week: effects sent by the server, and the lasting state
 -- (power, fallout) that is read from synced mod data, so late joiners get it too.
@@ -36,16 +37,6 @@ BWOClientEvents.NukeDist = function(params)
     end
 end
 
-local function hasTag(player, location, tag)
-    local item = player:getWornItem(location)
-    return item and item:hasTag(tag)
-end
-
-local function isProtected(player)
-    if hasTag(player, ItemBodyLocation.FULL_SUIT_HEAD, ItemTag.HAZMAT_SUIT) then return true end
-    return hasTag(player, ItemBodyLocation.BOILERSUIT, ItemTag.HAZMAT_SUIT) and hasTag(player, ItemBodyLocation.MASK_EYES, ItemTag.GAS_MASK)
-end
-
 local appliedPower = nil
 
 local function everyOneMinute()
@@ -73,14 +64,7 @@ local function fallout(player)
     BWOTex.speed = 0.0005
     BWOTex.mode = "full"
     BWOTex.alpha = math.min(BWOTex.alpha + 0.02, outside and 0.4 or 0.3)
-
-    if isProtected(player) then return end
-    local factor = outside and 2 or 1
-    local stats = player:getStats()
-    local sick = stats:get(CharacterStat.FOOD_SICKNESS)
-    local drunk = stats:get(CharacterStat.INTOXICATION)
-    if sick < 160 then stats:set(CharacterStat.FOOD_SICKNESS, sick + 0.025 * factor) end
-    if drunk < 90 then stats:set(CharacterStat.INTOXICATION, drunk + 0.3 * factor) end
+    -- getting sick from it is the work of the server (BWOBody)
 end
 
 Events.EveryOneMinute.Remove(everyOneMinute)
@@ -90,13 +74,14 @@ Events.OnPlayerUpdate.Add(fallout)
 
 -- the server swaps the traffic light tiles; the light itself only exists on clients
 local function trafficLight(square)
-    if not isClient() or not BWOMap or not BWOMap.trafficLights then return end
+    if not isClient() then return end
     local objects = square:getObjects()
     for i = 0, objects:size() - 1 do
         local sprite = objects:get(i):getSprite()
         local name = sprite and sprite:getName()
         if name then
-            for _, new in pairs(BWOMap.trafficLights) do
+            BWOScenes.Sprite(name, square)
+            for _, new in pairs(BWOMap and BWOMap.trafficLights or {}) do
                 if name == new then
                     BWOLights.Add(square:getX(), square:getY(), square:getZ(), {oscillator = 20})
                     return

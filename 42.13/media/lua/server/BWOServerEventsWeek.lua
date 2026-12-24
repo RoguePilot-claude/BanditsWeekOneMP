@@ -236,7 +236,7 @@ BWOServerEvents.FinalSolution = function(params)
     gmd.general.launched = true
     BWOGMD.Transmit()
 
-    sendAll("PlayerSound", {sound = "BWOMusicOutro"})
+    sendAll("Music", {sound = "BWOMusicOutro"})
     local sequence = {{{"WeatherStorm", {len = 1440}}, 1000}}
     local delay = 100
     for i = 1, #gmd.nukes do
@@ -310,5 +310,6 @@ BWOServerEvents.ExplodeAt = function(params)
     if not params.x or not params.y then return end
     local x, y = math.floor(params.x), math.floor(params.y)
     BWOUtils.Explode(x, y, 0)
+    BWOHarm.Blast(x, y, 0)
     sendAll("PlaneCrashPart", {cx = x, cy = y, cz = 0})
 end

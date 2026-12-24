@@ -230,6 +230,12 @@ function BanditCompatibility.InstanceItem(name)
     if not name or not getScriptManager():FindItem(name) then return nil end
     return instanceItem(name)
 end
+-- 0 to 1; a healthy person has about 3 in A-Life, not 1
+function BWOLayer.HealthShare(zombie)
+    local S = ProjectALife.ShellSimulation
+    local full = S.maximumFor(zombie)
+    return full > 0 and S.trueHealth(zombie) / full or 1
+end
 function BanditCompatibility.GetGuardpostKey() return -1 end
 function BanditCompatibility.GetClickedSquare()
     local z = getPlayer() and getPlayer():getZ() or 0

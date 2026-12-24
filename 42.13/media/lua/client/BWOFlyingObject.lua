@@ -10,7 +10,7 @@ local DEG_TO_RAD = math.rad(1)  -- = 0.017453292519943295
 local LIGHT_OFFSET = 16
 local LIGHT_COLOR = {r = 1, g = 1, b = 1}
 local LIGHT_RANGE = 14
-local LIGHT_INTENSITY = 4
+local LIGHT_INTENSITY = 9
 local LIGHTBAR_OFFSET = 8
 local LIGHTBAR_COLOR = {r = 0.6, g = 0.6, b = 1}
 local LIGHTBAR_RANGE = 32
@@ -186,7 +186,9 @@ BWOFlyingObject.Process = function()
                     end
                 end
 
-                if effect.lights and dls < 0.8 then
+                -- a new light makes the game work out all the light again, so not on every frame
+                if effect.lights and dls < 0.8 and getTimestampMs() - (effect.litAt or 0) > 200 then
+                    effect.litAt = getTimestampMs()
                     local theta = effect.dir * DEG_TO_RAD
                     local lx = effect.x + (LIGHT_OFFSET * math.cos(theta))
                     local ly = effect.y + (LIGHT_OFFSET * math.sin(theta))
@@ -195,7 +197,7 @@ BWOFlyingObject.Process = function()
                         cell:addLamppost(lightSource)
                     end
 
-                    if effect.frame == 1 and effect.rep % 7 == 0 then
+                    if ZombRand(4) == 0 then
                         local lx2 = effect.x + (LIGHTBAR_OFFSET * math.cos(theta))
                         local ly2 = effect.y + (LIGHTBAR_OFFSET * math.sin(theta))
                         local lightBar = IsoLightSource.new(lx2, ly2, effect.z, LIGHTBAR_COLOR.r, LIGHTBAR_COLOR.g, LIGHTBAR_COLOR.b, LIGHTBAR_RANGE, LIGHTBAR_INTENSITY)
@@ -230,8 +232,7 @@ BWOFlyingObject.Process = function()
                     if bdir > 180 then bdir = bdir - 360 end
                     if bdir < -180 then bdir = bdir + 360 end
 
-                    local oid = ZombRand(100000)
-                    BanditProjectile.Add(oid, bx, by, 0, bdir, 1)
+                    if bx then BWOTracer.Add(bx, by, 0, bdir) end
                 end
             end
 

@@ -2,6 +2,7 @@ require "BWOUtils"
 require "BWOWeek"
 require "BWOStories"
 require "BWOHomes"
+require "BWOBody"
 
 -- Starting stories: picks the place and time, gives everybody their things and brings the first people in.
 BWOStoryServer = BWOStoryServer or {}
@@ -72,7 +73,10 @@ local function share(total, players) return math.max(math.floor(total / #players
 local starts = {}
 
 starts.drunk = {each = function(player)
-    sendServerCommand(player, "Events", "StoryBody", {pid = player:getOnlineID(), intoxication = 80, thirst = 0.9, sickness = 25, headache = 92, stagger = true})
+    BWOBody.Set(player, CharacterStat.INTOXICATION, 80)
+    BWOBody.Set(player, CharacterStat.THIRST, 0.9)
+    BWOBody.Set(player, CharacterStat.FOOD_SICKNESS, 25)
+    sendServerCommand(player, "Events", "StoryBody", {pid = player:getOnlineID(), headache = 92, stagger = true})
 end, once = function(player)
     local px, py, pz = math.floor(player:getX()), math.floor(player:getY()), math.floor(player:getZ())
     for _, junk in ipairs({{"Base.BeerEmpty", 12}, {"Base.BeerCanEmpty", 10}}) do
@@ -84,7 +88,7 @@ end, once = function(player)
 end}
 
 starts.party = {each = function(player)
-    sendServerCommand(player, "Events", "StoryBody", {pid = player:getOnlineID(), intoxication = 55})
+    BWOBody.Set(player, CharacterStat.INTOXICATION, 55)
 end}
 
 starts.money = {each = function(player)
@@ -351,7 +355,7 @@ BWOStoryServer.Kit = function(player)
     if kit.bag then
         local bag = give(player, kit.bag)
         if bag then
-            for _, itemType in ipairs(kit.inside) do give(player, itemType, bag:getItemContainer()) end
+            for _, itemType in ipairs(kit.inside or {}) do give(player, itemType, bag:getItemContainer()) end
             send(player, bag)
         end
     end

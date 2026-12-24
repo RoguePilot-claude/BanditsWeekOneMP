@@ -609,13 +609,8 @@ function BWOMenu.WorldContextMenuPre(playerID, context, worldobjects, test)
 
     local playerInv = player:getInventory()
     local square = BanditCompatibility.GetClickedSquare()
+    if not square then return end
     local sx, sy, sz = square:getX(), square:getY(), square:getZ()
-    --BWOAreas.ExtendData()
-    BWOAreas.PrintResidentialPopulationStats()
-
-    if square:getRoom() then
-        print ("room: " .. square:getRoom():getName())
-    end
 
     local zombie = square:getZombie()
     if not zombie then
@@ -631,12 +626,6 @@ function BWOMenu.WorldContextMenuPre(playerID, context, worldobjects, test)
         end
     end
 
-    local players = BWOUtils.GetAllPlayers()
-    for j = 1, #players do
-        local player = players[j]
-        local name = player:getUsername()
-        print (name)
-    end
 
     if square:getX() == BWOWeek.LAUNCH.x and BWOWeek.AtLaunchComputer(square:getX(), square:getY(), square:getZ(), 1) and BWOWeek.CanStopNukes() then
         context:addOption("Disable Launch Sequence", player, BWOMenu.StopNukes, square)
@@ -655,7 +644,6 @@ function BWOMenu.WorldContextMenuPre(playerID, context, worldobjects, test)
                 if props:has("CustomName") then
                     local customName = props:get("CustomName")
                     if customName == "Trash" then
-                        print("Found Trash object")
                         trash = object
                         break
                     elseif customName == "Register" then

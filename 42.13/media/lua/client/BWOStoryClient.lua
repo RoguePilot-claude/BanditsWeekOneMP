@@ -3,14 +3,10 @@ require "BWOStories"
 
 -- Client side of the starting stories: how the character feels, and arriving high up in a building.
 
--- params: intoxication, thirst, sickness, headache, stagger
+-- params: headache, stagger (the rest is set by the server)
 BWOClientEvents.StoryBody = function(params)
     local player = getSpecificPlayer(0)
     if not player then return end
-    local stats = player:getStats()
-    if params.intoxication then stats:set(CharacterStat.INTOXICATION, params.intoxication) end
-    if params.thirst then stats:set(CharacterStat.THIRST, params.thirst) end
-    if params.sickness then stats:set(CharacterStat.FOOD_SICKNESS, params.sickness) end
     if params.headache then player:getBodyDamage():getBodyPart(BodyPartType.Head):setAdditionalPain(params.headache) end
     if params.stagger then
         player:clearVariable("BumpFallType")

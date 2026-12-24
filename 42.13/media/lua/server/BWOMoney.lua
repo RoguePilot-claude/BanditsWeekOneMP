@@ -1,4 +1,5 @@
 require "BWOUtils"
+require "BWOHarm"
 
 -- The server owns every inventory: money that only the client adds or removes is not real.
 BWOMoney = BWOMoney or {}
@@ -52,6 +53,7 @@ local function onClientCommand(module, command, player, args)
     elseif command == "Heal" and args.id then
         local cluster = GetBanditClusterData(args.id)
         if not cluster or not cluster[args.id] then return end
+        if not BWOHarm.Heal(args.id) then return end
         -- every client gets it, because one of them is in charge of the patient
         sendServerCommand("BWOMoney", "Heal", {id = args.id})
         local now = getTimestamp()

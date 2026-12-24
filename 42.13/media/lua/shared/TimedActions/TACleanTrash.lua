@@ -25,6 +25,7 @@ function TACleanTrash:start()
 
     self:setActionAnim("ScrubFloor_Mop")
     self:setOverrideHandModels(primaryItem, nil)
+    self.hadTrash = self:getTrashObject() ~= nil      -- the server may have taken it away before perform()
     self.sound = self.character:playSound("CleanBloodBleach")
 end
 
@@ -56,8 +57,7 @@ end
 function TACleanTrash:perform()
     self.character:stopOrTriggerSound(self.sound)
 
-    local trash = self:getTrashObject()
-    if trash then
+    if self.hadTrash then
         BWOItemTransfer.Earn(self.character, 1)
     end
     -- needed to remove from queue / start next.

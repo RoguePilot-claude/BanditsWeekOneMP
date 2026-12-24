@@ -23,7 +23,7 @@ ZombiePrograms.Entertainer.Main = function(bandit)
     local walkType = "Walk"
     local endurance = 0
     
-    local health = bandit:getHealth()
+    local health = BWOLayer.HealthShare(bandit)
     if health < 0.8 then
         walkType = "Limp"
         endurance = 0

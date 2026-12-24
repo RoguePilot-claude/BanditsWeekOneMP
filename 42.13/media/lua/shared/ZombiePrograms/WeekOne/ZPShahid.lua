@@ -12,7 +12,7 @@ end
 
 ZombiePrograms.Shahid.Main = function(bandit)
     local tasks = {}
-    local health = bandit:getHealth()
+    local health = BWOLayer.HealthShare(bandit)
     local endurance = 0
     local walkType = "Run"
 
@@ -22,27 +22,14 @@ ZombiePrograms.Shahid.Main = function(bandit)
     local x
     local y
 
-    local zombieList = BanditZombie.GetAll()
-    local cntMax = 4
-    for by=-6, 6 do
-        for bx=-6, 6 do
-            local y1 = cy + by * 10 - 5
-            local y2 = cy + by * 10 + 5
-            local x1 = cx + bx * 10 - 5
-            local x2 = cx + bx * 10 + 5
-            
-            local cnt = 0
-            local killList = {}
-            for id, zombie in pairs(zombieList) do
-                if zombie.x >= x1 and zombie.x < x2 and zombie.y >= y1 and zombie.y < y2 then
-                    cnt = cnt + 1
-                end
-            end
-            if cnt > cntMax then
-                x = x1 + 5
-                y = y1 + 5
-                cntMax = cnt
-            end
+    -- the busiest piece of 10 x 10 tiles around where they came from
+    local counts, cntMax = {}, 4
+    for _, one in pairs(BanditZombie.GetAll()) do
+        local bx, by = math.floor((one.x - cx + 5) / 10), math.floor((one.y - cy + 5) / 10)
+        if math.abs(bx) <= 6 and math.abs(by) <= 6 then
+            local key = bx * 100 + by
+            counts[key] = (counts[key] or 0) + 1
+            if counts[key] > cntMax then x, y, cntMax = cx + bx * 10, cy + by * 10, counts[key] end
         end
     end
 
@@ -57,7 +44,6 @@ ZombiePrograms.Shahid.Main = function(bandit)
         else
             -- the server checks this and makes the blast for everybody
             sendClientCommand(getSpecificPlayer(0), "EventManager", "BomberExplode", {id = brain.id, x = bandit:getX(), y = bandit:getY()})
-            bandit:setHealth(0)
             return {status=true, next="Main", tasks=tasks}
         end
         

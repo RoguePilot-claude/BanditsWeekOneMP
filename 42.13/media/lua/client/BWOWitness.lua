@@ -75,6 +75,31 @@ BWOWitness.Crime = function(attacker, victim)
     sendClientCommand(attacker, "BWOEmergency", "Crime", {x = x, y = y, witnessed = witnessed, law = law})
 end
 
+-- a crime without a victim, or a threat: most people run, police and guards come. Returns whether somebody saw it.
+BWOWitness.Minor = function(player, radius, serious, facing)
+    local seen, angry = false, 0
+    for id, witness in pairs(BanditZombie.CacheLightB) do
+        local dx, dy = witness.x - player:getX(), witness.y - player:getY()
+        local actor = dx * dx + dy * dy < radius ^ 2 and BanditZombie.Cache[id]
+        local brain = actor and BanditBrain.Get(actor)
+        if brain and brain.program and not brain.hostile and not brain.hostileP and not brain.masterName
+            and actor:CanSee(player) and (not facing or player:isFacingObject(actor, 0.9)) then
+            local name = brain.program.name
+            if isLaw(brain) or lawPrograms[name] then
+                seen = true
+                if serious then change(actor, brain, "Police", true); Bandit.Say(actor, "SPOTTED") end
+            elseif name ~= "Active" and BWOWeek.CivilianPrograms[name] then
+                seen = true
+                local fights = serious and angry < 1 and ZombRand(12) == 0
+                if fights then angry = angry + 1 end
+                change(actor, brain, "Active", fights)
+                Bandit.Say(actor, "REACTCRIME")
+            end
+        end
+    end
+    return seen
+end
+
 Events.OnServerCommand.Add(function(module, command, args)
     if module ~= "BWOLayer" or command ~= "Hit" or not getPlayer() then return end
     local ok, err = pcall(BWOWitness.Crime, getPlayer(), args)

@@ -32,9 +32,7 @@ function TAPayCart:perform()
     ISBaseTimedAction.perform(self)
 end
 
-function TAPayCart:complete()
-    return true
-end
+-- no complete(): the game would then also run this on the server, where the price list does not exist
 
 function TAPayCart:getDuration()
     if self.character:isTimedActionInstant() then

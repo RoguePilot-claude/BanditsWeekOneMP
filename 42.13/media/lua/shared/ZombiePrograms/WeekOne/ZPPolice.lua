@@ -17,7 +17,7 @@ ZombiePrograms.Police.Main = function(bandit)
     local brain = BanditBrain.Get(bandit)
     local id = brain.id
     local endurance = 0.00
-    local health = bandit:getHealth()
+    local health = BWOLayer.HealthShare(bandit)
     local healthMin = 0.7
 
     if SandboxVars.Bandits.General_RunAway and health < healthMin then
@@ -70,7 +70,7 @@ ZombiePrograms.Police.Escape = function(bandit)
     local tasks = {}
     local weapons = Bandit.GetWeapons(bandit)
 
-    local health = bandit:getHealth()
+    local health = BWOLayer.HealthShare(bandit)
 
     local endurance = -0.06
     local walkType = "Run"

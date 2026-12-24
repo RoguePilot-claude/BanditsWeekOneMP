@@ -7,6 +7,7 @@ require "BWOActions"
 BWOGuard = BWOGuard or {}
 BWOGuard.FIRST_ZOMBIE = 83      -- hour; see BWOWeek.ZombieMax
 local held = {}          -- bodies that we keep still
+local known = {}         -- bodies of ours, and when to look at them again
 local lastLine = 0
 
 local function release(body)
@@ -37,11 +38,14 @@ local function onTick()
     local quiet = noZombiesYet()
     if not quiet and next(held) == nil then return end
     local list = cell:getZombieList()
+    local now = getTimestampMs()
     for i = 0, list:size() - 1 do
         local body = list:get(i)
-        if body:isAlive() then
+        if (known[body] or 0) > now then       -- one of ours, seen a moment ago
+        elseif body:isAlive() then
             if claimed(body) then
                 held[body] = nil       -- A-Life looks after it now
+                known[body] = now + 400 + ZombRand(200)
                 local target = quiet and body:getTarget()
                 if target and instanceof(target, "IsoPlayer") and not Bandit.IsHostile(body) then note(body, "person aims at a player:") end
             elseif quiet then
@@ -82,6 +86,7 @@ Events.OnTick.Add(function()
         return
     end
     if ticks % 601 == 0 then
+        known = {}
         -- bodies that left the map; the game may use the same body again for a real zombie
         local list, here = getCell() and getCell():getZombieList(), {}
         for i = 0, list and list:size() - 1 or -1 do here[list:get(i)] = true end

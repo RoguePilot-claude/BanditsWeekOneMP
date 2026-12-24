@@ -47,7 +47,7 @@ local function worker(name)
     program.Main = function(bandit)
         local general = BWOGMD.Get().general
         local zombie = BanditUtils.GetClosestZombieLocation(bandit)
-        local calm = BWOWeek.SymptomLevel(general.wa or 0) < 3 and bandit:isOutside() and bandit:getHealth() >= 0.8
+        local calm = BWOWeek.SymptomLevel(general.wa or 0) < 3 and bandit:isOutside() and BWOLayer.HealthShare(bandit) >= 0.8
             and not (zombie.dist and zombie.dist < 8)
         if calm then
             local id = BanditUtils.GetCharacterID(bandit)

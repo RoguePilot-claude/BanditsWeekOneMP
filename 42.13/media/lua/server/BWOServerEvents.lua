@@ -70,7 +70,8 @@ BWOServerEvents.Arson = function(params)
                     local cz = square:getZ()
 
                     -- initiate explosion
-                    BWOUtils.Explode(cx, cy, 0)
+                    BWOUtils.Explode(cx, cy, cz)
+                    BWOHarm.Blast(cx, cy, cz)
 
                     -- execute client logic for event
                     for j = 1, #players do
@@ -395,13 +396,16 @@ BWOServerEvents.JetfighterWeapon = function(params)
 
     local armaments = {
         ["mg"] = function(x, y, boxSize)
+            BWOHarm.Strafe(x, y, boxSize)
             return true
         end,
         ["bomb"] = function(x, y, boxSize)
             BWOUtils.Explode(x, y, 0)
+            BWOHarm.Blast(x, y, 0)
             return true
         end,
         ["gas"] = function(x, y, boxSize)
+            BWOHarm.Gas(x, y)
             return true
         end
     }
@@ -532,7 +536,7 @@ BWOServerEvents.SpawnGroupVehicle = function(params)
     local distMax = params.dmax and params.dmax or 85
     local desc = params.desc and params.desc or "Unknown"
     local vtype = params.vtype and params.vtype or "Base.CarNormal"
-    local headlights = params.healights and params.healights or false
+    local headlights = params.headlights and params.headlights or false
     local lightbar = params.lightbar and params.lightbar or nil
     local siren = params.siren and params.siren or nil
     local cid = params.cid and params.cid or Bandit.clanMap.Police
@@ -598,9 +602,9 @@ BWOServerEvents.SpawnGroupVehicle = function(params)
                     local paramsClient = {
                         pid = player:getOnlineID(),
                         desc = desc,
-                        cid = params.cid,
+                        cid = cid,
                         name = params.name,
-                        hostile = params.hostile,
+                        hostile = hostile,
                         cx = res.x,
                         cy = res.y,
                         cz = 0
@@ -704,6 +708,8 @@ BWOServerEvents.PlaneCrashSequence = function(params)
         
         local arrivalSoundEvent = {"PlayerSound", {sound = arrivalSound}}
         table.insert(sequence, {arrivalSoundEvent, delay})
+
+        table.insert(sequence, {{"PlayerSound", {sound = "BWOMusicPlane", music = true}}, 7000})
 
         delay = delay + 12800
         local arrivalSoundEvent = {"PlayerSound", {sound = planeHitSound}}
@@ -965,6 +971,7 @@ BWOServerEvents.PlaneCrashPart = function(params)
 
     BWOUtils.ClearSpace(x - 2, y - 2, z, 5, 5)
     BWOUtils.Explode(x, y, z)
+    BWOHarm.Blast(x, y, z)
     addItems(bags, x, y, bagTab)
     addItems(seats, x, y, seatsTab)
 
@@ -1055,7 +1062,7 @@ BWOServerEvents.PlayerSound = function(params)
             sound = sound,
         }
         dprint("[SERVER_EVENT][INFO][PlayerSound] REQUEST CLIENT LOGIC FOR: " .. tostring(paramsClient.pid), 3)
-        sendServerCommand("Events", "PlayerSound", paramsClient)
+        sendServerCommand("Events", params.music and "Music" or "PlayerSound", paramsClient)
     end
 end
 

@@ -36,7 +36,7 @@ BWOEmergency.Call = function(kind, x, y, hostile, who)
     local now = getGameTime():getWorldAgeHours()
     for i = #BWOEmergency.answered, 1, -1 do
         local a = BWOEmergency.answered[i]
-        if now - a.at >= BWOEmergency.services[a.kind].cooldown / 60 then
+        if now - a.at >= BWOEmergency.services[a.kind].cooldown * BWOWeek.Option("EmergencyCooldown", 1) / 60 then
             table.remove(BWOEmergency.answered, i)
         elseif a.kind == kind and BanditUtils.DistTo(a.x, a.y, x, y) < AREA then
             return false
@@ -134,7 +134,9 @@ BWOEmergency.Minute = function()
         local px, py = math.floor(players[i]:getX()), math.floor(players[i]:getY())
         local found = false
         for z = 0, 1 do
+            if found then break end
             for x = px - 40, px + 40 do
+                if found then break end
                 for y = py - 40, py + 40 do
                     local square = not found and getCell():getGridSquare(x, y, z)
                     if square and square:haveFire() then
@@ -164,6 +166,7 @@ local function onClientCommand(module, command, player, args)
         local x, y = tonumber(args.x), tonumber(args.y)
         if not x or not y or BanditUtils.DistTo(x, y, player:getX(), player:getY()) > 60 then return end
         if args.witnessed then BWOEmergency.Call(args.law and "SWAT" or "Police", x, y, true, player:getUsername()) end
+        if args.minor then return end        -- nobody is hurt
         if not BWOEmergency.Call("Medics", x, y, false) and (BWOGMD.Get().general.wa or 0) >= BWOEmergency.services.Medics.untilHour then
             BWOEmergency.Call("Hazmats", x, y, false)
         end

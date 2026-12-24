@@ -24,7 +24,8 @@ end
 local FOOD = {"Base.Burger", "Base.Burrito", "Base.CakeCarrot", "Base.CakeCheeseCake", "Base.CakeChocolate", "Base.ChickenFried", "Base.ConeIcecream", "Base.DoughnutFrosted", "Base.DoughnutJelly", "Base.DoughnutPlain", "Base.EggOmelette", "Base.FishFried", "Base.FriedOnionRings", "Base.Fries", "Base.MeatDumpling", "Base.Pancakes", "Base.Perogies", "Base.PieApple", "Base.PiePumpkin", "Base.Pizza", "Base.PotatoPancakes", "Base.ShrimpFriedCraft", "Base.TofuFried", "farming.Salad"}
 local PROPS = {{{"SitInChairEat", "Cashier", "Eat1Hand"}, FOOD}, {{"SitInChairEat"}, {"Base.Plate", "Base.Fork"}}, {{"ReadBook", "SitInChairRead"}, {"Bandits.Book"}},
     {{"Drink", "SitInChairDrink", "Cashier"}, {"Bandits.BeerBottle", "Base.BeerBottle"}}, {{"Smoke", "SitInChairSmoke"}, {"Bandits.Cigarette"}},
-    {{"PourWateringCan"}, {"Bandits.WateringCan"}}, {{"Extinguish"}, {"Bandits.Extinguisher"}}}
+    {{"PourWateringCan"}, {"Bandits.WateringCan"}}, {{"Extinguish"}, {"Bandits.Extinguisher"}},
+    {{"Protest2"}, {"Base.PaperSign"}}, {{"Protest3"}, {"Base.StopSign"}}}
 local props = {}
 for _, group in ipairs(PROPS) do
     for _, anim in ipairs(group[1]) do
@@ -193,11 +194,13 @@ Events.OnTick.Add(function()
     for id, run in pairs(E.running) do
         local zombie, task = run.zombie, run.task
         local dt = now - run.last
-        if not zombie:isAlive() or not zombie:getSquare() then E.running[id] = nil
-        elseif not BanditUtils.IsController(zombie) then E.running[id] = nil; run.brain.tasks = {}      -- another player's game moves them now
-        elseif dt < 60 and not task.nx and not task.lx then      -- 15 times a second is enough, there can be a hundred of them
+        local look = now - (run.looked or 0) >= 200      -- asking A-Life who moves them is dear
+        if dt < 60 and not task.nx and not task.lx then      -- 15 times a second is enough, there can be a hundred of them
+        elseif not zombie:isAlive() or not zombie:getSquare() then E.running[id] = nil
+        elseif look and not BanditUtils.IsController(zombie) then E.running[id] = nil; run.brain.tasks = {}      -- another player's game moves them now
         elseif (run.seen or now - run.started > 600) and interrupted(zombie) then finish(zombie, id, false)
         else
+            if look then run.looked = now end
             run.last = now
             task.time = task.time - dt / TICK
             local ok, over = pcall(ZombieActions[task.action].onWorking, zombie, task)

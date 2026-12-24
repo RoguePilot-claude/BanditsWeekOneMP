@@ -1,3 +1,4 @@
+require "BWOScenes"
 ZombiePrograms = ZombiePrograms or {}
 
 -- Pedestrians (Walker) and joggers (Runner), adapted from the solo mod.
@@ -32,7 +33,10 @@ local function pedestrian(baseWalk)
         elseif level >= 4 then
             walkType = "Run"
         end
-        if bandit:getHealth() < 0.8 then walkType = "Limp" end
+        if BWOLayer.HealthShare(bandit) < 0.8 then walkType = "Limp" end
+
+        local scene = BWOScenes.React(bandit, id)
+        if scene and #scene > 0 then return go(scene) end
 
         -- stop for a moment now and then
         if walkType == "Walk" and ZombRand(60) == 0 then

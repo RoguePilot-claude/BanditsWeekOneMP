@@ -29,7 +29,7 @@ BWOEffects2.Process = function()
     local cell = getCell()
     for i = #BWOEffects2.tab, 1, -1 do
         local effect = BWOEffects2.tab[i]
-
+        repeat
         local square = cell:getGridSquare(effect.x, effect.y, effect.z)
         if square then
 
@@ -65,7 +65,7 @@ BWOEffects2.Process = function()
                     effect.offsety = 0 
                 else 
                     table.remove(BWOEffects2.tab, i)
-                    return
+                    break      -- only this one is over
                 end
             end
 
@@ -130,7 +130,8 @@ BWOEffects2.Process = function()
                                 end
                             end
                             if not immune then
-                                character:setHealth(character:getHealth() - 0.12)
+                                -- our own people are hurt by the server
+                                if not brain then character:setHealth(character:getHealth() - 0.12) end
 
                                 local sound
                                 if character:isFemale() then
@@ -154,16 +155,7 @@ BWOEffects2.Process = function()
                     if not immune then
                         local dist = math.sqrt(math.pow(player:getX() - effect.x, 2) + math.pow(player:getY() - effect.y, 2))
                         if dist < 5 then
-
-                            local stats = player:getStats()
-                            local intoxication = stats:get(CharacterStat.INTOXICATION)
-                            local sickness = stats:get(CharacterStat.FOOD_SICKNESS)
-                            local args = {
-                                intoxication = intoxication + 2,
-                                sickness = sickness + 1
-                            }
-                            sendClientCommand(player, "Commands", "PlayerDamage", args)
-
+                            -- how sick it makes us is up to the server (BWOBody)
                             local sound = player:getDescriptor():getVoicePrefix() .. "Cough"
                             if not player:getEmitter():isPlaying(sound) then
                                 player:getEmitter():playVocals(sound)
@@ -176,6 +168,7 @@ BWOEffects2.Process = function()
         else
             table.remove(BWOEffects2.tab, i)
         end
+        until true
     end
 end
 

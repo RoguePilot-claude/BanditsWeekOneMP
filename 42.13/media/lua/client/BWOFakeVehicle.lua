@@ -403,15 +403,16 @@ local function onTick()
         local close = dx * dx + dy * dy < PLAYER_CLOSE_DISTANCE * PLAYER_CLOSE_DISTANCE
         local near = close and isOnScreen(vehicle.x, vehicle.y, vehicle.z, 500)
         -- a car that nobody sees only has to be about right
-        if not close or near or (ticks + n) % 15 == 0 then
+        -- and the screen only shows a new place after redraw(), so the parts move at the same moment
+        local due = redrawFails or now - (vehicle.placedAt or 0) >= REDRAW_MS
+        if not close or (near and due) or (not near and (ticks + n) % 15 == 0) then
+            vehicle.placedAt = now
             for _, part in pairs(vehicle.parts) do
                 if close then updatePart(part, vehicle) else removePart(part, vehicle) end
             end
+            if near then redraw(vehicle, now) end
         end
-        if near then
-            redraw(vehicle, now)
-            if lit then headlights(vehicle) end
-        end
+        if near and lit then headlights(vehicle) end
         if close and (ticks + n) % 3 == 0 then hitPeople(vehicle, player) end
     end
 end

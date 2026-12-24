@@ -228,8 +228,7 @@ BWOItemTransfer.GetPrice = function(item)
 
     end
 
-    local price = weight * multiplier
-    return price
+    return weight * multiplier * BWOWeek.PriceFactor()
 end
 
 -- the server can give us a new copy of an item when it moves; the number stays, so the tags are kept here too

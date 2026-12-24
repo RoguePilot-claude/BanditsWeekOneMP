@@ -24,6 +24,6 @@ ZombiePrograms.Survivor.Main = function(bandit)
     if not headings[id] or ZombRand(8) == 0 then headings[id] = ZombRandFloat(0, 6.283) end
     local x = bandit:getX() + math.cos(headings[id]) * 12
     local y = bandit:getY() + math.sin(headings[id]) * 12
-    local walkType = bandit:getHealth() < 0.8 and "Limp" or "Walk"
+    local walkType = BWOLayer.HealthShare(bandit) < 0.8 and "Limp" or "Walk"
     return {status = true, next = "Main", tasks = {BanditUtils.GetMoveTask(0, x, y, 0, walkType, 12, false)}}
 end

@@ -35,7 +35,7 @@ ZombiePrograms.Active.Main = function(bandit)
             local len = math.max(math.sqrt(dx * dx + dy * dy), 0.5)
             local x = bx + dx / len * 15 + ZombRand(9) - 4
             local y = by + dy / len * 15 + ZombRand(9) - 4
-            local walkType = bandit:getHealth() < 0.8 and "Limp" or "Run"
+            local walkType = BWOLayer.HealthShare(bandit) < 0.8 and "Limp" or "Run"
             return {status = true, next = "Main", tasks = {BanditUtils.GetMoveTask(0, x, y, 0, walkType, 15, false)}}
         end
     end

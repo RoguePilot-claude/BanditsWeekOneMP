@@ -32,7 +32,7 @@ local function jobName(player)
 end
 
 BWOWork.CanHeal = function(player, bandit)
-    return (isJob(player, "DOCTOR") or isJob(player, "NURSE")) and (bandit:getHealth() < 0.8 or bandit:isCrawling())
+    return (isJob(player, "DOCTOR") or isJob(player, "NURSE")) and (BWOLayer.HealthShare(bandit) < 0.8 or bandit:isCrawling())
 end
 
 BWOWork.Heal = function(player, id)
@@ -62,10 +62,12 @@ local function onMinute()
 end
 
 local function payFuel(player, litres)
-    local due = math.min(math.floor(litres * BWOWork.FUEL), BWOItemTransfer.GetCash(player))
+    local due = math.min(math.floor(litres * BWOWork.FUEL * BWOWeek.PriceFactor()), BWOItemTransfer.GetCash(player))
     if due > 0 then BWOItemTransfer.Pay(player, due) end
 end
 
+local repaired = {}
+local JUNK = {Junk = true, Trash = true, Ammunition = true, JunkFood = true, JunkWeapons = true}
 local function onAction(data)
     local player = data.character
     if not player or not instanceof(player, "IsoPlayer") or not player:isLocalPlayer() or not open() then return end
@@ -74,6 +76,23 @@ local function onAction(data)
         payFuel(player, data.tankTarget - data.tankStart)
     elseif action == "ISTakeFuel" and data.itemStart and data.itemTarget then
         payFuel(player, data.itemTarget - data.itemStart)
+    elseif action == "ISMoveablesAction" and data.mode == "pickup" and string.find(data.origSpriteName or "", "^trash_") then
+        BWOItemTransfer.Earn(player, 1)
+    elseif isJob(player, "MECHANICS") and (action == "ISFixVehiclePartAction" or action == "ISRepairEngine" or action == "ISInstallVehiclePart") then
+        -- each car pays once a day for each kind of repair
+        local part = data.vehiclePart or data.part
+        local vehicle = part and part:getVehicle()
+        local key = vehicle and vehicle:getId() .. action .. (action == "ISRepairEngine" and "" or part:getId()) .. getGameTime():getNightsSurvived()
+        if key and not repaired[key] then
+            repaired[key] = true
+            local skill = player:getPerkLevel(action == "ISFixVehiclePartAction" and Perks.MetalWelding or Perks.Mechanics)
+            BWOItemTransfer.Earn(player, action == "ISRepairEngine" and math.max(skill, 1) * 20 or math.max(skill, 1) * 5)
+        end
+    elseif action == "ISForageAction" and isJob(player, "PARK_RANGER") then
+        local def = data.itemType and forageSystem and forageSystem.itemDefs and forageSystem.itemDefs[data.itemType]
+        for _, category in ipairs(def and def.categories or {}) do
+            if JUNK[category] then BWOItemTransfer.Earn(player, 25); break end
+        end
     elseif action == "ISPutOutFire" and isJob(player, "FIRE_OFFICER") then
         BWOItemTransfer.Earn(player, 25)
     end
@@ -127,17 +146,19 @@ local function onServerCommand(module, command, args)
     if module ~= "BWOMoney" or command ~= "Heal" then return end
     local bandit = BanditZombie.GetInstanceById(args.id)
     if bandit and bandit:isAlive() then
-        bandit:setHealth(2)
         if bandit:isCrawling() then bandit:setCrawler(false) end
     end
 end
 
 local function install()
-    if BWOWork.exeLooped or not ISFitnessAction then return end
-    BWOWork.exeLooped = ISFitnessAction.exeLooped
-    function ISFitnessAction:exeLooped()
-        BWOWork.exeLooped(self)
-        onExercise(self.character)
+    if BWOWork.fitnessEvent or not ISFitnessAction then return end
+    BWOWork.fitnessEvent = ISFitnessAction.animEvent
+    function ISFitnessAction:animEvent(event, parameter)
+        BWOWork.fitnessEvent(self, event, parameter)
+        if event == "ActiveAnimLooped" then
+            local ok, err = pcall(onExercise, self.character)
+            if not ok then print("[BWO][ERR] exercise: " .. tostring(err)) end
+        end
     end
 end
 

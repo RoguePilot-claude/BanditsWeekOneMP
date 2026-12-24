@@ -21,7 +21,7 @@ ZombiePrograms.RiotPolice.Main = function(bandit)
     local closeSlow = false
     local endurance = 0
 
-    local health = bandit:getHealth()
+    local health = BWOLayer.HealthShare(bandit)
     if health < 0.8 then
         walkType = "Limp"
         endurance = 0

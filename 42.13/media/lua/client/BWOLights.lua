@@ -3,6 +3,12 @@ BWOLights = BWOLights or {}
 BWOLights.tab = {}
 
 BWOLights.Add = function(x, y, z, params)
+    for _, light in ipairs(BWOLights.tab) do
+        if light.x == x and light.y == y and light.z == z then
+            light.state = nil       -- the place was loaded again: set it afresh
+            return
+        end
+    end
     local data = {
         x = x, 
         y = y, 
@@ -25,6 +31,7 @@ local getPower = function(x, y, z)
 end
 
 local manageLights = function()
+    if #BWOLights.tab == 0 then return end
     local gameTime = getGameTime()
     local worldAgeHours = gameTime:getWorldAgeHours()
     local dayLengthMinutes = getSandboxOptions():getDayLengthMinutes()

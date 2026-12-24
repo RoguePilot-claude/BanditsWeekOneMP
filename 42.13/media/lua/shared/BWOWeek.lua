@@ -13,6 +13,13 @@ BWOWeek.Option = function(name, default)
     return default
 end
 
+-- everything gets dearer day by day, as in the solo mod
+BWOWeek.PriceFactor = function()
+    local general = BWOGMD.Get().general
+    local day = math.max(0, math.floor((general and general.wa or 0) / 24))
+    return BWOWeek.Option("PriceMultiplier", 1) * (1 + BWOWeek.Option("PriceInflation", 26) / 100) ^ day
+end
+
 -- how many vanilla zombies may exist, nil = no limit (numbers from the solo mod)
 BWOWeek.ZombieMax = function(wa)
     if wa == 83 or wa == 86 then return 1 end

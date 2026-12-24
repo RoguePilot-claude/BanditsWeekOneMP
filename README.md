@@ -10,7 +10,9 @@ This fork is not made or endorsed by him.
 - The people are run by [Project A-Life NPCs](https://steamcommunity.com/sharedfiles/filedetails/?id=3803984183) instead of the Bandits mod. A-Life is needed from the Workshop; none of its files are in here.
 - The week in multiplayer: townspeople with homes, jobs and routines, street traffic, police, medics and firefighters.
 - Followers: right-click somebody to ask them along, tell them to wait, give them gear, or make one your companion who cannot die.
-- The story events and the outbreak have not been checked on A-Life yet.
+- The whole week: story starts, air raids, protests, hordes, the outbreak and the bombs. Checked on a test server; much of it has not been played through yet.
+- Around town: people join protests, watch street artists and queue at the banks. Theft and break-ins have witnesses. Prices rise every day.
+- Talk to people by typing in the normal chat, or by right-clicking them.
 
 ## Trying it
 1. Subscribe to Project A-Life NPCs (Workshop ID 3803984183).

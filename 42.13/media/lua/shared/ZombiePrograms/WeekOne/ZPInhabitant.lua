@@ -1,5 +1,6 @@
 require "BWOIntrusion"
 require "BWOJobs"
+require "BWOScenes"
 ZombiePrograms = ZombiePrograms or {}
 
 -- People inside shops, restaurants, offices and homes; adapted from the solo mod.
@@ -45,6 +46,9 @@ ZombiePrograms.Inhabitant.Main = function(bandit)
     if room then
         local intrusion = BWOIntrusion.Check(bandit, BanditBrain.Get(bandit))
         if intrusion then return {status = true, next = #intrusion > 0 and "Main" or "Prepare", tasks = intrusion} end
+
+        local scene = BWOScenes.React(bandit, id)
+        if scene and #scene > 0 then return go(scene) end
 
         -- lights: on while people are up, off in bedrooms at night
         local hour = getGameTime():getHour()

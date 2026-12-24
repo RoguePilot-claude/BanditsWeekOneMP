@@ -25,10 +25,18 @@ BWOTalk.Reply = function(bandit, brain, text, color, anim)
     end
 end
 
+BWOTalk.Place = function(player)
+    local zones = getZones(player:getX(), player:getY(), 0)
+    for i = 0, zones and zones:size() - 1 or -1 do
+        if zones:get(i):getType() == "Region" then return zones:get(i):getName() end
+    end
+    return nil
+end
+
 BWOTalk.topics = {
     {"Say hello", function() return pick({"Hey there!", "Hello!", "Hi! Lovely day, isn't it?", "Howdy."}), "WaveHi" end},
     {"How are you?", function(bandit)
-        if bandit:getHealth() < 0.4 then return pick({"I think I'm going to die!", "Please... I need help!"}) end
+        if BWOLayer.HealthShare(bandit) < 0.4 then return pick({"I think I'm going to die!", "Please... I need help!"}) end
         local level = BWOWeek.SymptomLevel(hour())
         if level == 0 then return pick({"I'm great! A little stressed lately...", "Good, thanks! People are acting strangely, though.", "Excellent, how are you?"}) end
         if level == 1 then return pick({"Fine... just a slight headache.", "Ugh, a headache, and I feel sick..."}) end
@@ -46,15 +54,8 @@ BWOTalk.topics = {
         return pick({"Run! What are you standing here for?", "They're eating people!"})
     end},
     {"Where are we?", function()
-        local player = getSpecificPlayer(0)
-        local zones = getZones(player:getX(), player:getY(), 0)
-        if zones then
-            for i = 0, zones:size() - 1 do
-                local zone = zones:get(i)
-                if zone:getType() == "Region" then return "This is " .. zone:getName() .. ". Are you lost?" end
-            end
-        end
-        return "The middle of nowhere, friend."
+        local place = BWOTalk.Place(getSpecificPlayer(0))
+        return place and "This is " .. place .. ". Are you lost?" or "The middle of nowhere, friend."
     end},
     {"Are you armed?", function(bandit)
         local weapons = Bandit.GetWeapons(bandit) or {}
@@ -89,6 +90,7 @@ local function alive(id)
     if not brain or not brain.program or brain.hostile or brain.hostileP then return nil end
     return bandit, brain
 end
+BWOTalk.Alive = alive
 
 BWOTalk.Topic = function(player, id, topic)
     local bandit, brain = alive(id)
