@@ -1,3 +1,4 @@
+-- A-Life remembers people who are far away by itself; this is only kept for reference and does not run.
 BWORemote = {}
 
 -- BanditZombie is a client module, so the server builds its own list of loaded NPCs
@@ -68,5 +69,3 @@ local manageRemotePopulation = function()
     end
 end
 
-Events.EveryOneMinute.Remove(manageRemotePopulation)
-Events.EveryOneMinute.Add(manageRemotePopulation)

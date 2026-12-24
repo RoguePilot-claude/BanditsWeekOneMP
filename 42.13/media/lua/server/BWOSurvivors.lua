@@ -16,15 +16,8 @@ end
 
 BWOSurvivors.List = function()
     local mine = {}
-    local list = getCell():getZombieList()
-    for i = 0, list:size() - 1 do
-        local zombie = list:get(i)
-        local id = BanditUtils.GetZombieID(zombie)
-        local cluster = GetBanditClusterData(id)
-        local brain = cluster and cluster[id]
-        if brain and brain.program and brain.program.name == "Survivor" then
-            table.insert(mine, {id = id, zombie = zombie, x = zombie:getX(), y = zombie:getY()})
-        end
+    for _, p in ipairs(BWOLayer.People()) do
+        if p.brain.program and p.brain.program.name == "Survivor" then table.insert(mine, p) end
     end
     return mine
 end
@@ -43,10 +36,7 @@ BWOSurvivors.Update = function(wa)
     for i = #mine, 1, -1 do
         local s = mine[i]
         if closest(players, s.x, s.y) > FAR then
-            GetBanditClusterData(s.id)[s.id] = nil
-            TransmitBanditCluster(s.id)
-            s.zombie:removeFromWorld()
-            s.zombie:removeFromSquare()
+            BWOLayer.Remove(s.id)
             table.remove(mine, i)
         end
     end

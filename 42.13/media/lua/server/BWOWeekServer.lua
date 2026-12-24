@@ -42,7 +42,7 @@ BWOWeekServer.LimitZombies = function()
         local zombie = list:get(i)
         local id = BanditUtils.GetZombieID(zombie)
         local cluster = GetBanditClusterData(id)
-        if not (cluster and cluster[id]) and not queue[id] and zombie:isAlive() and not zombie:isReanimatedPlayer() then
+        if not BWOLayer.UidOf(zombie) and not (cluster and cluster[id]) and not queue[id] and zombie:isAlive() and not zombie:isReanimatedPlayer() then
             cnt = cnt + 1
             if cnt > max then
                 table.insert(bodies, zombie:getOnlineID())
@@ -108,10 +108,6 @@ BWOWeekServer.Cleanup = function()
         end
         for _, id in ipairs(old) do
             BanditClusters[c][id] = nil
-            if loaded[id] then
-                loaded[id]:removeFromWorld()
-                loaded[id]:removeFromSquare()
-            end
             removed = removed + 1
         end
         if #old > 0 then TransmitBanditClusterExpicit(c) end

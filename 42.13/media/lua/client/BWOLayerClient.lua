@@ -1,0 +1,20 @@
+-- parts of a brain that changed, sent by the server; and a short report of how our people are doing
+Events.OnServerCommand.Add(function(module, command, args)
+    if module ~= "BWOLayer" or command ~= "Part" then return end
+    local brain = GetBanditClusterData(args.id)[args.id]
+    if not brain then return end
+    for k, v in pairs(args) do
+        if k ~= "id" and not (k == "program" and brain.program and brain.program.name == v.name) then brain[k] = v end
+    end
+end)
+local last = 0
+Events.OnTick.Add(function()
+    local now = getTimestampMs()
+    if now - last < 30000 or not getPlayer() then return end
+    last = now
+    local people, s = 0, BWOEngine.stats
+    for _ in pairs(BanditZombie.CacheLightB) do people = people + 1 end
+    local text = "people " .. people .. " asked " .. s.asked .. " walks " .. s.moves .. " refused " .. s.refused .. " tasks " .. s.tasks .. " errors " .. s.errors .. " anim refused " .. tostring(s.animRefused) .. " " .. tostring(s.animWhy)
+    print("[BWO] " .. text)
+    if isClient() then sendClientCommand(getPlayer(), "BWOLayer", "Stats", {text = text}) end
+end)

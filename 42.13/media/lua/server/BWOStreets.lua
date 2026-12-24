@@ -44,15 +44,8 @@ end
 -- street people that exist right now, and the zombie objects behind them
 BWOStreets.List = function()
     local people = {}
-    local list = getCell():getZombieList()
-    for i = 0, list:size() - 1 do
-        local zombie = list:get(i)
-        local id = BanditUtils.GetZombieID(zombie)
-        local cluster = GetBanditClusterData(id)
-        local brain = cluster and cluster[id]
-        if brain and brain.program and PROGRAMS[brain.program.name] then
-            table.insert(people, {id = id, zombie = zombie, x = zombie:getX(), y = zombie:getY()})
-        end
+    for _, p in ipairs(BWOLayer.People()) do
+        if p.brain.program and PROGRAMS[p.brain.program.name] then table.insert(people, p) end
     end
     return people
 end
@@ -74,11 +67,7 @@ BWOStreets.Update = function(wa)
     for i = #people, 1, -1 do
         local p = people[i]
         if closest(players, p.x, p.y) > FAR then
-            local cluster = GetBanditClusterData(p.id)
-            cluster[p.id] = nil
-            TransmitBanditCluster(p.id)
-            p.zombie:removeFromWorld()
-            p.zombie:removeFromSquare()
+            BWOLayer.Remove(p.id)
             table.remove(people, i)
         end
     end

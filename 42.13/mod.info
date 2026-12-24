@@ -1,13 +1,13 @@
-name=Bandits Week One Multiplayer
+name=Week One Multiplayer (A-Life)
 poster=poster.png
-id=BanditsWeekOneMultiplayer
+id=WeekOneALife
 description=<H1><GREEN>WEEK ONE B42 MULTIPLAYER 
 description=<BR>
 description=Immerses you in the first week before the apocalypse. 
 description=<BR>
 description=<RED>Always make sure that you have the newest version of Bandits mod installed. Resubscribe on Steam if you have to.
 author=Slayer
-require=\Bandits2
-incompatible=\BanditsWeekOne,\BanditsDayOne,\BetterFPS_B42,\BetterCarPhysics,\TrueCrawlStealth,\TrueCrawl,\BanditsAddOptionsWeek1
+require=\ProjectALifeNPCs
+incompatible=\Bandits2,\BanditsWeekOneMultiplayer,\BanditsWeekOne,\BanditsDayOne,\BetterFPS_B42,\BetterCarPhysics,\TrueCrawlStealth,\TrueCrawl,\BanditsAddOptionsWeek1
 pack=bwo
 tiledef=bwo 2303

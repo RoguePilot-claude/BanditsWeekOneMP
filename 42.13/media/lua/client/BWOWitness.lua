@@ -1,4 +1,3 @@
-require "BanditPlayer"
 require "BWOWeek"
 
 -- What people do when a player hits someone who was peaceful. The engine turns every witness into

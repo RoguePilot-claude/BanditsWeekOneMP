@@ -1,4 +1,3 @@
-require "BanditGMD"
 require "BWODebug"
 require "BWOUtils"
 

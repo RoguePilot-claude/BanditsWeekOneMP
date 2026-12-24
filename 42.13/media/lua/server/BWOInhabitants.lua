@@ -37,18 +37,9 @@ end
 
 -- every NPC with a position, and which of them are inhabitants
 BWOInhabitants.List = function()
-    local all, mine = {}, {}
-    local list = getCell():getZombieList()
-    for i = 0, list:size() - 1 do
-        local zombie = list:get(i)
-        local id = BanditUtils.GetZombieID(zombie)
-        local cluster = GetBanditClusterData(id)
-        local brain = cluster and cluster[id]
-        if brain then
-            local p = {id = id, zombie = zombie, cid = brain.cid, x = zombie:getX(), y = zombie:getY(), z = math.floor(zombie:getZ())}
-            table.insert(all, p)
-            if brain.program and brain.program.name == "Inhabitant" then table.insert(mine, p) end
-        end
+    local mine, all = {}, BWOLayer.People()
+    for _, p in ipairs(all) do
+        if p.brain.program and p.brain.program.name == "Inhabitant" then table.insert(mine, p) end
     end
     return mine, all
 end
@@ -81,15 +72,12 @@ BWOInhabitants.Update = function(wa)
 
     for i = #mine, 1, -1 do
         local p = mine[i]
-        local square = p.zombie:getSquare()
+        local square = getCell():getGridSquare(p.x, p.y, p.z)
         local room = square and square:getRoom()
         -- closed shops empty out, unless a player is close enough to see it
         local closed = room and not BWOShopDoors.IsOpen(room) and closest(players, p.x, p.y) > 20
         if closed or closest(players, p.x, p.y) > FAR then
-            GetBanditClusterData(p.id)[p.id] = nil
-            TransmitBanditCluster(p.id)
-            p.zombie:removeFromWorld()
-            p.zombie:removeFromSquare()
+            BWOLayer.Remove(p.id)
             table.remove(mine, i)
         end
     end
