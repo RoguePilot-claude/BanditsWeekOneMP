@@ -83,9 +83,7 @@ end
 local function newCopy(part)
     local item = BanditCompatibility.InstanceItem(part.itemType)
     if not item then return nil end
-    item:setWorldXRotation(part.xrot or 0)
-    item:setWorldYRotation(part.yrot or 0)
-    return {item = item}
+    return {item = item, xrot = part.xrot or 0, yrot = part.yrot or 0}
 end
 
 local function setAngle(copy, angle)
@@ -98,6 +96,9 @@ local function putCopy(copy, square, gx, gy, gz, offX, offY, offZ)
     if copy.obj and (copy.gx ~= gx or copy.gy ~= gy or copy.gz ~= gz) then takeAway(copy) end
     if not copy.obj then
         square:AddWorldInventoryItem(copy.item, offX, offY, offZ, false)
+        -- the game lays every item flat when it is put down; without this the wheels lie on their side
+        copy.item:setWorldXRotation(copy.xrot)
+        copy.item:setWorldYRotation(copy.yrot)
         copy.obj = copy.item:getWorldItem()
         copy.gx, copy.gy, copy.gz = gx, gy, gz
     end
