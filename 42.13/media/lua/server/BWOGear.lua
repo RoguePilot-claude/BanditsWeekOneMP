@@ -4,7 +4,13 @@ require "BWOFollowers"
 BWOGear = BWOGear or {}
 
 local RANGE = 6
-local MAX_ROUNDS = 200
+local ENOUGH = 300              -- rounds; nobody opens another box after that
+local CARTON = 12               -- boxes
+
+-- rounds in a box, by the name of the box; the rest have 20
+local BOXES = {{"Bullets9mmBox", 50}, {"Bullets45Box", 50}, {"Bullets38Box", 50}, {"Bullets357Box", 50}, {"ShotgunShellsBox", 25},
+    {"MarzGuns.9x19_Box", 50}, {"MarzGuns.45_Box", 50}, {"MarzGuns.38_Box", 50}, {"MarzGuns.357_Box", 50},
+    {"MarzGuns.12Gauge_Box", 25}, {"MarzGuns.44_Box", 25}, {"MarzGuns.50_Box", 25}, {"MarzGuns.40mm_Box", 10}}
 
 local places
 local function place(item)
@@ -35,6 +41,38 @@ end
 local function roundsOf(gun)
     local item = gun.name and instanceItem(gun.name)
     return item and item:getAmmoType() and item:getAmmoType():getItemKey()
+end
+
+local function boxOf(gun)
+    local item = gun.name and instanceItem(gun.name)
+    local box = item and item:getAmmoBox()
+    if not box then return nil end
+    if not string.find(box, ".", 1, true) then box = item:getModule() .. "." .. box end
+    if not getScriptManager():FindItem(box) then return nil end
+    for _, entry in ipairs(BOXES) do
+        if string.find(box, entry[1], 1, true) then return box, entry[2] end
+    end
+    return box, 20
+end
+
+local function spareRounds(gun)
+    if gun.type == "mag" then return (gun.magCount or 0) * (gun.magSize or 0) + (gun.loose or 0) end
+    return gun.ammoCount or 0
+end
+
+local function setSpare(gun, count)
+    if gun.type ~= "mag" then
+        gun.ammoCount = count
+        return
+    end
+    -- the Bandits mod only knows full magazines: the last few rounds go straight into an empty gun
+    if (gun.bulletsLeft or 0) <= 0 and count > 0 then
+        gun.bulletsLeft = math.min(count, gun.magSize)
+        gun.clipIn = true
+        count = count - gun.bulletsLeft
+    end
+    gun.magCount = math.floor(count / gun.magSize)
+    gun.loose = count % gun.magSize
 end
 
 -- the things of a slot, as real items again
@@ -82,8 +120,13 @@ local function giveBack(player, brain, slot, key)
         if worn[itemType] then item:setCondition(worn[itemType], false) end
         add(player, item)
         local rounds = roundsOf(gun)
-        local spare = gun.type == "mag" and (gun.magCount or 0) * (gun.magSize or 0) or gun.ammoCount or 0
-        for _ = 1, rounds and math.min(spare, MAX_ROUNDS) or 0 do add(player, instanceItem(rounds)) end
+        local spare = spareRounds(gun)
+        local box, size = boxOf(gun)
+        while box and spare >= size do
+            add(player, instanceItem(box))
+            spare = spare - size
+        end
+        for _ = 1, rounds and spare or 0 do add(player, instanceItem(rounds)) end
         brain.weapons[slot] = {bulletsLeft = 0, magCount = 0}
     end
     return itemType
@@ -135,31 +178,38 @@ local function give(player, brain, item)
     return nil, true
 end
 
+-- loose rounds first, then loaded magazines, then boxes and cartons
 local function giveAmmo(player, brain)
     local total = 0
     for _, slot in ipairs({"primary", "secondary"}) do
         local gun = brain.weapons[slot]
         local rounds = gun and gun.name and roundsOf(gun)
         if rounds then
-            local found = ArrayList.new()
-            player:getInventory():getAllEvalRecurse(function(item) return item:getFullType() == rounds end, found)
-            local count = math.min(found:size(), MAX_ROUNDS)
-            if gun.type == "mag" then
-                if (gun.bulletsLeft or 0) <= 0 and count >= gun.magSize then gun.clipIn = true end
-                count = count - count % gun.magSize
-            end
-            for i = 0, count - 1 do remove(found:get(i)) end
-            if gun.type == "mag" then
-                local mags = count / gun.magSize
-                if mags > 0 and (gun.bulletsLeft or 0) <= 0 then
-                    gun.bulletsLeft = gun.magSize
-                    mags = mags - 1
+            local box, size = boxOf(gun)
+            local carton = box and string.gsub(box, "Box", "Carton") or nil
+            local spare = spareRounds(gun)
+            local before = spare
+            local kinds = {
+                {rounds, function() return 1 end},
+                {gun.type == "mag" and gun.magName, function(item) return item:getCurrentAmmoCount() end},
+                {box, function() return size end},
+                {carton, function() return size * CARTON end},
+            }
+            for _, kind in ipairs(kinds) do
+                if kind[1] then
+                    local found = ArrayList.new()
+                    player:getInventory():getAllEvalRecurse(function(item) return item:getFullType() == kind[1] and not item:isFavorite() end, found)
+                    for i = 0, found:size() - 1 do
+                        if spare >= ENOUGH then break end
+                        local count = kind[2](found:get(i))
+                        if count > 0 and remove(found:get(i)) then spare = spare + count end
+                    end
                 end
-                gun.magCount = (gun.magCount or 0) + mags
-            else
-                gun.ammoCount = (gun.ammoCount or 0) + count
             end
-            total = total + count
+            if spare > before then
+                setSpare(gun, spare)
+                total = total + spare - before
+            end
         end
     end
     return total
