@@ -18,7 +18,8 @@ This fork is not made or endorsed by him.
 1. Subscribe to Project A-Life NPCs (Workshop ID 3803984183).
 2. Make a folder `WeekOneALife` in `Zomboid/mods/` and put the folders `42.13` and `common` from here into it.
 3. Do the same on the server and use `Mods=\ProjectALifeNPCs;\WeekOneALife` and `WorkshopItems=3803984183`.
-4. Everybody needs exactly the same version as the server. Do not turn on Bandits or the original Week One mods with it.
+4. Keep the display option "3D ground items" on, or the traffic looks like flat icons.
+5. Everybody needs exactly the same version as the server. Do not turn on Bandits or the original Week One mods with it.
 
 ## Rights
 The original has no licence, so this fork gives none either. If you are the author and want something changed or taken down, please open an issue.

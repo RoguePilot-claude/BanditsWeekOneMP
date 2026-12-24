@@ -9,16 +9,24 @@ Events.OnServerCommand.Add(function(module, command, args)
     end
 end)
 local last, frames = 0, 0
+local lastFrame, longest, over50, over100 = 0, 0, 0, 0
 Events.OnTick.Add(function()
     local now = getTimestampMs()
     frames = frames + 1
+    local ms = lastFrame > 0 and now - lastFrame or 0
+    lastFrame = now
+    if ms > longest then longest = ms end
+    if ms > 50 then over50 = over50 + 1 end
+    if ms > 100 then over100 = over100 + 1 end
     if now - last < 30000 or not getPlayer() then return end
     local fps = last > 0 and math.floor(frames * 1000 / (now - last) + 0.5) or nil
     last, frames = now, 0
     local people, s = 0, BWOEngine.stats
     for _ in pairs(BanditZombie.CacheLightB) do people = people + 1 end
     local cars, bodies = BWOFakeVehicle and #BWOFakeVehicle.tab or 0, getCell():getZombieList():size()
-    local text = "fps " .. tostring(fps) .. " cars " .. cars .. " bodies " .. bodies .. " people " .. people .. " asked " .. s.asked .. " walks " .. s.moves .. " refused " .. s.refused .. " tasks " .. s.tasks .. " errors " .. s.errors .. " anim refused " .. tostring(s.animRefused) .. " " .. tostring(s.animWhy)
+    local text = "fps " .. tostring(fps) .. " longest " .. longest .. " over50 " .. over50 .. " over100 " .. over100 .. " cars " .. cars .. " drawn " .. (BWOFakeVehicle and BWOFakeVehicle.drawn or 0) .. " bodies " .. bodies .. " people " .. people .. " asked " .. s.asked .. " walks " .. s.moves .. " refused " .. s.refused .. " tasks " .. s.tasks .. " errors " .. s.errors .. " anim refused " .. tostring(s.animRefused) .. " " .. tostring(s.animWhy)
+    longest, over50, over100 = 0, 0, 0
+    if BWOFakeVehicle then BWOFakeVehicle.drawn = 0 end
     print("[BWO] " .. text)
     if isClient() then sendClientCommand(getPlayer(), "BWOLayer", "Stats", {text = text, fps = fps, cap = getPerformance():isFramerateUncapped() and 60 or getPerformance():getFramerate()}) end
 end)

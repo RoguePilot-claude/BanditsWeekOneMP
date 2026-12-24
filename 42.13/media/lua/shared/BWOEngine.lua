@@ -40,8 +40,10 @@ for _, group in ipairs(PROPS) do
         end
     end
 end
+local INSTEAD = {No = "GestNo", Clap = "WaveHi", PainHead = "WipeHead", SmellBad = "PullAtCollar", SmellGag = "Cough", Surrender = "Shrug"}
 function E.Play(zombie, anim, ms, item, left)
     if not anim or anim == "" then return end
+    anim = INSTEAD[anim] or anim
     local ok, why = ProjectALife.Animations.apply(zombie, item and props[anim .. item .. (left and "l" or "r")] or presetId(anim), true, math.max(400, ms or 2800))
     if not ok then E.stats.animRefused = (E.stats.animRefused or 0) + 1; E.stats.animWhy = tostring(anim) .. " " .. tostring(why) end
     return ok
@@ -50,6 +52,7 @@ end
 -- the actions ask for a pose, again and again while they last; the item in the hand stays with it
 function E.Pose(zombie, anim, task)
     if not anim or anim == "" then return end
+    anim = INSTEAD[anim] or anim
     local brain = BanditBrain.Get(zombie)
     local run = brain and E.running[brain.id]
     if run and run.shown and run.shown.anim == anim then

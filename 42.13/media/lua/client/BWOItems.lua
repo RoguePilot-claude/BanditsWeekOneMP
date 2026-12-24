@@ -12,6 +12,21 @@ BWOItems.ShouldRescan = function(areaid, x, y, z)
 end
 
 BWOItems.Find = function(workArea, ingredient)
+    -- the whole kitchen is only looked through when somebody works there, and again every 10 minutes
+    if (workArea.scannedAt or 0) + 600 < getTimestamp() then
+        local levels = {}
+        for _, i in ipairs(workArea.interactables or {}) do levels[i.z or 0] = true end
+        for z in pairs(levels) do
+            for x = workArea.x, workArea.x2 do
+                for y = workArea.y, workArea.y2 do
+                    if getCell():getGridSquare(x, y, z) then
+                        workArea.scannedAt = getTimestamp()
+                        BWOItems.ShouldRescan(workArea.id, x, y, z)
+                    end
+                end
+            end
+        end
+    end
     if not workArea.items then
         return nil
     end
@@ -162,7 +177,7 @@ local function onTick()
             table.insert(done, id)
             i = i + 1
         end
-        if i>10 then break end
+        if i >= 3 then break end
     end
     for _, id in ipairs(done) do
         BWOItems.dirty[id] = nil

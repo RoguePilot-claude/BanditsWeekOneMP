@@ -72,24 +72,3 @@ Events.EveryOneMinute.Add(everyOneMinute)
 Events.OnPlayerUpdate.Remove(fallout)
 Events.OnPlayerUpdate.Add(fallout)
 
--- the server swaps the traffic light tiles; the light itself only exists on clients
-local function trafficLight(square)
-    if not isClient() then return end
-    local objects = square:getObjects()
-    for i = 0, objects:size() - 1 do
-        local sprite = objects:get(i):getSprite()
-        local name = sprite and sprite:getName()
-        if name then
-            BWOScenes.Sprite(name, square)
-            for _, new in pairs(BWOMap and BWOMap.trafficLights or {}) do
-                if name == new then
-                    BWOLights.Add(square:getX(), square:getY(), square:getZ(), {oscillator = 20})
-                    return
-                end
-            end
-        end
-    end
-end
-
-Events.LoadGridsquare.Remove(trafficLight)
-Events.LoadGridsquare.Add(trafficLight)

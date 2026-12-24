@@ -1,5 +1,7 @@
 BWOMap = BWOMap or {}
 
+local lightPairs             -- [name of a tile] = its old and new name
+local NO_LIGHT = {}
 local clearObjects = function(square)
     local objects = square:getObjects()
     local destroyList = {}
@@ -123,7 +125,13 @@ local processSquare = function(square)
         end
     end
 
-    local trafficLights = BWOMap.trafficLights
+    if not lightPairs then
+        lightPairs = {}
+        for old, new in pairs(BWOMap.trafficLights) do
+            lightPairs[old] = {[old] = new}
+            lightPairs[new] = {[old] = new}
+        end
+    end
     local objects = square:getObjects()
     for i=0, objects:size()-1 do
         local object = objects:get(i)
@@ -134,7 +142,7 @@ local processSquare = function(square)
             local name = sprite:getName()
 
             -- replace if needed and register
-            for old, new in pairs(trafficLights) do
+            for old, new in pairs(name and lightPairs[name] or NO_LIGHT) do
                 local register = false
                 if name == old  then
                     if isClient() then

@@ -329,4 +329,28 @@ module Base
         StaticModel = MModernCar02White,
         WorldStaticModel = MModernCar02White,
     }
+
+    model MBWOTrafficWheel
+    {
+        mesh = WorldItems/Wheel,
+        texture = Vehicles/vehicle_wheel04,
+        scale = 0.37,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 -90.0000,
+        }
+    }
+
+    item BWOTrafficWheel {
+        ItemType = base:normal,
+        DisplayName = BWOTrafficWheel,
+        DisplayCategory = Cars,
+        Type = Normal,
+        Weight = 1,
+        Icon = CarTire,
+        StaticModel = MBWOTrafficWheel,
+        WorldStaticModel = MBWOTrafficWheel,
+    }
 }

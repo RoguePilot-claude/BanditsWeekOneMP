@@ -453,13 +453,32 @@ BWOAreas.Get = function(id)
     return BWOAreas.areas[id]
 end
 
+-- the areas by map piece: this is asked for every indoor square that loads, and there are over 500 areas
+local PIECE, NONE = 32, {}
+local pieces
+BWOAreas.Near = function(x, y)
+    if not pieces then
+        pieces = {}
+        for _, area in pairs(BWOAreas.areas) do
+            for px = math.floor(area.x / PIECE), math.floor(area.x2 / PIECE) do
+                pieces[px] = pieces[px] or {}
+                for py = math.floor(area.y / PIECE), math.floor(area.y2 / PIECE) do
+                    pieces[px][py] = pieces[px][py] or {}
+                    table.insert(pieces[px][py], area)
+                end
+            end
+        end
+    end
+    local column = pieces[math.floor(x / PIECE)]
+    return column and column[math.floor(y / PIECE)] or NONE
+end
+
 BWOAreas.Find = function(square)
     if not square then return nil end
     if square:isOutside() then return nil end
     local sx, sy, sz = square:getX(), square:getY(), square:getZ()
 
-    local areaData = BWOAreas.areas
-    for _, area in pairs(areaData) do
+    for _, area in ipairs(BWOAreas.Near(sx, sy)) do
         if sx >= area.x and sx <= area.x2 and
            sy >= area.y and sy <= area.y2 then
             return area

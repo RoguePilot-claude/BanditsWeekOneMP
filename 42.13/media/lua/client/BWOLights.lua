@@ -30,46 +30,33 @@ local getPower = function(x, y, z)
     return nil
 end
 
+-- A switch makes the game look again at the power of everything within 20 tiles, so only the lights
+-- near the player change, and never two in the same moment.
+local NEAR, PAUSE_MS = 45, 60
+local switchedAt = 0
 local manageLights = function()
     if #BWOLights.tab == 0 then return end
+    local nowMs, player = getTimestampMs(), getSpecificPlayer(0)
+    if not player or nowMs - switchedAt < PAUSE_MS then return end
+    local px, py = player:getX(), player:getY()
     local gameTime = getGameTime()
     local worldAgeHours = gameTime:getWorldAgeHours()
     local dayLengthMinutes = getSandboxOptions():getDayLengthMinutes()
     local worldAgeSeconds = math.floor(worldAgeHours * 3600 * dayLengthMinutes / 120)
 
     for _, light in ipairs(BWOLights.tab) do
-        if not light.state then
-            light.state = false
-        end
         if light.params.oscillator then
             local phase = light.params.oscillator
-            local desiredState
-            if worldAgeSeconds % phase == 0 then
-                desiredState = true
-            end
-            if worldAgeSeconds % phase == phase / 2 then
-                desiredState = false
-            end
-            if desiredState ~= nil and light.state ~= desiredState then
-                light.state = desiredState
-                -- print ("Light state changed: " .. tostring(desiredState))
-
+            local desiredState = worldAgeSeconds % phase < phase / 2
+            if light.state ~= desiredState and math.abs(light.x - px) < NEAR and math.abs(light.y - py) < NEAR then
                 local gen = getPower(light.x, light.y, light.z)
                 if gen then
-                    gen:setActivated(desiredState)
-
-                    --[[
-                    local cell = getCell()
-                    if desiredState == false then
-                        local ls = cell:getLightSourceAt(light.x, light.y, 0)
-                        if ls then
-                            getCell():removeLamppost(ls)
-                        end
-                    elseif desiredState == true then
-                        local ls = IsoLightSource.new(light.x, light.y, 0, 1, 0.35, 0.08, 2, 15)
-                        getCell():addLamppost(ls)
+                    light.state = desiredState
+                    if gen:isActivated() ~= desiredState then
+                        gen:setActivated(desiredState)
+                        switchedAt = nowMs
+                        return
                     end
-                    ]]
                 end
             end
         end

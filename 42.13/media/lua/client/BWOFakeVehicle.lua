@@ -57,162 +57,43 @@ local function transformPart(part, vehicle)
 end
 
 ------------------------------------------------
--- The game draws an item from a picture that it makes once for every angle, and draws nothing at
--- all until that picture is ready. So a part that turns to a new angle keeps its old picture for a
--- moment, while a second copy at the new angle gets its picture made; then the copies swap.
+-- Every part is drawn afresh in every frame, at its exact place and angle, the way the game draws a
+-- fishing float. Nothing lies on the map, so the map never has to be drawn again for a car.
+-- Drawn like this, an item can only turn around its upright axis: the wheels have a model that stands up.
 ------------------------------------------------
-local ANGLE_STEP = 4          -- degrees between two pictures
-local PICTURE_MS, PICTURE_TICKS = 120, 5
-local pictures = {}           -- angles that are ready, for each item type and zoom
 local ticks = 0
+local EDGE = 300                -- a car just outside the screen can still reach into it
 
-local function takeAway(copy)
-    if copy and copy.obj then
-        local square = getCell():getGridSquare(copy.gx, copy.gy, copy.gz)
-        if square then square:removeWorldObject(copy.obj) end
-        copy.obj = nil
-    end
-end
-
-local function removePart(part, vehicle)
-    takeAway(part._front)
-    takeAway(part._back)
-    part._turning = nil
-end
-
-local function newCopy(part)
-    local item = BanditCompatibility.InstanceItem(part.itemType)
-    if not item then return nil end
-    return {item = item, xrot = part.xrot or 0, yrot = part.yrot or 0}
-end
-
-local function setAngle(copy, angle)
-    copy.angle = angle
-    copy.item:setWorldZRotation(angle)
-end
-
--- the copy keeps its item from tile to tile, so its model does not have to load again
-local function putCopy(copy, square, gx, gy, gz, offX, offY, offZ)
-    if copy.obj and (copy.gx ~= gx or copy.gy ~= gy or copy.gz ~= gz) then takeAway(copy) end
-    if not copy.obj then
-        square:AddWorldInventoryItem(copy.item, offX, offY, offZ, false)
-        -- the game lays every item flat when it is put down; without this the wheels lie on their side
-        copy.item:setWorldXRotation(copy.xrot)
-        copy.item:setWorldYRotation(copy.yrot)
-        copy.item:setWorldZRotation(copy.angle)
-        copy.obj = copy.item:getWorldItem()
-        copy.gx, copy.gy, copy.gz = gx, gy, gz
-    end
-    if not copy.obj then return end
-    copy.obj:setOffX(offX)
-    copy.obj:setOffY(offY)
-    copy.obj:setOffZ(offZ)
-    copy.obj:update()
-end
-
--- pictures are only made for things that are on the screen
 local function isOnScreen(x, y, z, edge)
-    edge = edge or 0
     local core = getCore()
-    local zoom = core:getZoom(0)
     local sx, sy = isoToScreenX(0, x, y, z), isoToScreenY(0, x, y, z)
-    return sx > -edge and sy > -edge and sx < core:getScreenWidth() + edge and sy < core:getScreenHeight() + edge, zoom
+    return sx > -edge and sy > -edge and sx < core:getScreenWidth() + edge and sy < core:getScreenHeight() + edge
 end
 
-local function angleBetween(a, b)
-    local d = math.abs(a - b) % 360
-    return d > 180 and 360 - d or d
-end
-
-------------------------------------------------
--- Update a single part (spawn/move/rotate)
-------------------------------------------------
-local function updatePart(part, vehicle)
-    local wx, wy, wz = transformPart(part, vehicle)
-    local gx, gy, gz = floor(wx), floor(wy), floor(wz)
-    local square = getCell():getGridSquare(gx, gy, gz)
-    if not square then
-        removePart(part)            -- driven out of the loaded part of the map
-        return
-    end
-    local offX, offY, offZ = wx - gx, wy - gy, wz - gz
-
-    local wanted = (90 + deg(vehicle.rot + (part.steerRot and vehicle.steer or 0)) + (part.zrot or 0)) % 360
-    local angle = (floor(wanted / ANGLE_STEP + 0.5) * ANGLE_STEP) % 360
-
-    local front = part._front
-    if not front then
-        front = newCopy(part)
-        if not front then return end
-        setAngle(front, angle)
-        part._front = front
-    end
-
-    local visible, zoom = isOnScreen(wx, wy, wz)
-    -- close up, the game can use a second, sharper set of pictures
-    local key = part.itemType .. (zoom < 0.75 and "+" or "")
-    local ready = pictures[key]
-    if not ready then ready = {}; pictures[key] = ready end
-    local now = getTimestampMs()
-
-    if part._turning then
-        -- the time only counts while the new picture is really being drawn
-        if not visible then
-            part._turning.at, part._turning.tick = now, ticks
-        elseif now - part._turning.at >= PICTURE_MS and ticks - part._turning.tick >= PICTURE_TICKS then
-            ready[part._back.angle] = true
-            part._front, part._back = part._back, front
-            takeAway(part._back)
-            front = part._front
-            part._turning = nil
-        end
-    -- a little slack, so that a car between two angles does not jump back and forth
-    elseif angle ~= front.angle and angleBetween(wanted, front.angle) > ANGLE_STEP * 0.7 then
-        if ready[angle] or not visible then
-            setAngle(front, angle)
-        else
-            part._back = part._back or newCopy(part)
-            if part._back then
-                setAngle(part._back, angle)
-                part._turning = {at = now, tick = ticks}
-            end
-        end
-    end
-
-    putCopy(front, square, gx, gy, gz, offX, offY, offZ)
-    if part._turning then putCopy(part._back, square, gx, gy, gz, offX, offY, offZ) end
-end
-
-------------------------------------------------
--- The game keeps a drawing of every piece of the map (8 x 8 tiles) and only draws it again when it is
--- told that something changed. The body and the wheels can be in two pieces, so all of them are
--- told at the same moment; or the wheels move on while the old picture of the body stays.
-------------------------------------------------
-local REDRAW_MS = 100
-local redrawFails = false
-local function redraw(vehicle, now)
-    if redrawFails or now - (vehicle.drawnAt or 0) < REDRAW_MS then return end
-    local body = vehicle.parts.body and vehicle.parts.body._front
-    local angle = body and body.angle
-    if vehicle.drawnX and math.abs(vehicle.x - vehicle.drawnX) + math.abs(vehicle.y - vehicle.drawnY) < 0.02
-        and vehicle.drawnRot == vehicle.rot and vehicle.drawnAngle == angle and vehicle.drawnSteer == vehicle.steer then return end
-    if not isOnScreen(vehicle.x, vehicle.y, vehicle.z) and not (body and body.obj and isOnScreen(body.gx, body.gy, body.gz)) then return end
-    vehicle.drawnAt, vehicle.drawnX, vehicle.drawnY = now, vehicle.x, vehicle.y
-    vehicle.drawnRot, vehicle.drawnAngle, vehicle.drawnSteer = vehicle.rot, angle, vehicle.steer
-    local told = {}
+local function drawCar(vehicle)
+    local cell = getCell()
     for _, part in pairs(vehicle.parts) do
-        for _, copy in pairs({part._front, part._back}) do
-            if copy.obj then
-                local piece = floor(copy.gx / 8) .. "," .. floor(copy.gy / 8) .. "," .. copy.gz
-                if not told[piece] then
-                    told[piece] = true
-                    local ok, err = pcall(function() copy.obj:invalidateRenderChunkLevel(FBORenderChunk.DIRTY_REDRAW) end)
-                    if not ok then
-                        redrawFails = true
-                        print("[BWO][ERR] car redraw: " .. tostring(err))
-                        return
-                    end
-                end
+        part.item = part.item or BanditCompatibility.InstanceItem(part.itemType)
+        local x, y, z = transformPart(part, vehicle)
+        local square = part.item and (cell:getGridSquare(floor(x), floor(y), floor(z)) or cell:getGridSquare(floor(vehicle.x), floor(vehicle.y), 0))
+        if square then
+            Render3DItem(part.item, square, x, y, z, (90 + deg(vehicle.rot + (part.steerRot and vehicle.steer or 0)) + (part.zrot or 0)) % 360)
+        end
+    end
+end
+
+local drawFails = 0
+BWOFakeVehicle.drawn = 0        -- for the fps line
+local function drawCars()
+    local now = getTimestampMs()
+    for _, vehicle in ipairs(BWOFakeVehicle.tab) do
+        if vehicle.near and (vehicle.skipUntil or 0) < now then
+            local ok, err = pcall(drawCar, vehicle)
+            if ok then BWOFakeVehicle.drawn = BWOFakeVehicle.drawn + 1
+            else
+                vehicle.skipUntil = now + 5000
+                drawFails = drawFails + 1
+                if drawFails <= 5 then print("[BWO][ERR] car drawing: " .. tostring(err)) end
             end
         end
     end
@@ -280,7 +161,6 @@ end
 ------------------------------------------------
 local function remove(index)
     local vehicle = BWOFakeVehicle.tab[index]
-    for _, part in pairs(vehicle.parts) do removePart(part, vehicle) end
     vehicle.emitter:stopAll()
     vehicle.emitter2:stopAll()
     table.remove(BWOFakeVehicle.tab, index)
@@ -401,17 +281,8 @@ local function onTick()
 
         local dx, dy = px - vehicle.x, py - vehicle.y
         local close = dx * dx + dy * dy < PLAYER_CLOSE_DISTANCE * PLAYER_CLOSE_DISTANCE
-        local near = close and isOnScreen(vehicle.x, vehicle.y, vehicle.z, 500)
-        -- a car that nobody sees only has to be about right
-        -- and the screen only shows a new place after redraw(), so the parts move at the same moment
-        local due = redrawFails or now - (vehicle.placedAt or 0) >= REDRAW_MS
-        if not close or (near and due) or (not near and (ticks + n) % 15 == 0) then
-            vehicle.placedAt = now
-            for _, part in pairs(vehicle.parts) do
-                if close then updatePart(part, vehicle) else removePart(part, vehicle) end
-            end
-            if near then redraw(vehicle, now) end
-        end
+        local near = close and isOnScreen(vehicle.x, vehicle.y, vehicle.z, EDGE)
+        vehicle.near = near
         if near and lit then headlights(vehicle) end
         if close and (ticks + n) % 3 == 0 then hitPeople(vehicle, player) end
     end
@@ -419,3 +290,4 @@ end
 
 Events.OnServerCommand.Add(onServerCommand)
 Events.OnTick.Add(onTick)
+Events.RenderOpaqueObjectsInWorld.Add(drawCars)
