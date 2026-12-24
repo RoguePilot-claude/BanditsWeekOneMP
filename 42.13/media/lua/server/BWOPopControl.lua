@@ -215,7 +215,7 @@ local function everyOneMinute()
                             brain.weapons[slot].bulletsLeft = 0
                             brain.weapons[slot].magCount = 0
                             if bandit.weapons[slot] and bandit.ammo[slot] then
-                                brain.weapons[slot] = BanditWeapons.Make(bandit.weapons[slot], bandit.ammo[slot])
+                                brain.weapons[slot] = BWOLayer.MakeGun(bandit.weapons[slot], bandit.ammo[slot])
                             end
                         end
                     end

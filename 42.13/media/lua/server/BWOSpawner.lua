@@ -1,6 +1,7 @@
 -- The A-Life version, server side: makes our people, keeps their brains saved, takes them away again.
 if isClient() then return end
 require "AABWOLayer"
+require "BWOModGear"
 
 local S = BanditServer.Spawner
 local FRIENDLY, HOSTILE = "bwo_town", "bwo_enemy"
@@ -49,6 +50,8 @@ local function profileFrom(n, person)
     if person.bag and exists(person.bag.name) then wear.Back = person.bag.name end
     local w = person.weapons or {}
     p.weapons = {primary = exists(w.primary) and w.primary or "none", secondary = exists(w.secondary) and w.secondary or "none", melee = exists(w.melee) and w.melee or "none"}
+    -- A-Life counts in magazines and gives none for a pistol by itself
+    p.general.primaryMagazines, p.general.secondaryMagazines = p.weapons.primary ~= "none" and 3 or 0, p.weapons.secondary ~= "none" and 3 or 0
     p.ammo = {primary = p.weapons.primary ~= "none" and 60 or 0, secondary = p.weapons.secondary ~= "none" and 30 or 0}
     return p
 end
@@ -67,10 +70,11 @@ function BWOLayer.Setup()
     local L, t0 = ProjectALife, getTimestampMs()
     local ok1, why1 = L.CustomFactionAuthority.replace(L.CustomFactions.serializeFactions({faction(FRIENDLY, "Townspeople", "friendly"), faction(HOSTILE, "Bandits", "hostile")}))
     local all = {}
-    for n, person in pairs(BWOPeopleData.people) do
+    for n, one in pairs(BWOPeopleData.people) do
+        local person = BWOModGear.Dress(one, n)
         local p = profileFrom(n, person)
         local q = profileFrom(n, person)
-        q.id = q.id .. "u"; q.weapons = {primary = "none", secondary = "none", melee = "none"}; q.ammo = {primary = 0, secondary = 0}
+        q.id = q.id .. "u"; q.weapons = {primary = "none", secondary = "none", melee = "none"}; q.ammo = {primary = 0, secondary = 0}; q.general.primaryMagazines, q.general.secondaryMagazines = 0, 0
         table.insert(all, p); table.insert(all, q)
     end
     local text = L.CustomProfiles.serializeProfiles(all)

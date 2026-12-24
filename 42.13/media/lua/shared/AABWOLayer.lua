@@ -255,6 +255,8 @@ function BanditWeapons.Make(name, magazines)
     local size = item.getMaxAmmo and item:getMaxAmmo() or 0
     return {name = name, bulletsLeft = size, magSize = size, magCount = magazines or 0, magName = item.getMagazineType and item:getMagazineType() or nil, racked = true}
 end
+-- Gunz of Marz wraps Make() to turn every ordinary gun into one of its own; what our people carry is decided by BWOModGear
+BWOLayer.MakeGun = BanditWeapons.Make
 function BanditUtils.ModifyWeapon(item) return item end
 
 -- ---------- our characters ----------

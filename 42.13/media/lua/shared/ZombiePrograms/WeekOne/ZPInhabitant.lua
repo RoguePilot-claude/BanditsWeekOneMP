@@ -35,7 +35,8 @@ ZombiePrograms.Inhabitant.Main = function(bandit)
     end
 
     local id = math.abs(BanditUtils.GetCharacterID(bandit))
-    local level = BWOWeek.SymptomLevel(BWOGMD.Get().general.wa or 0)
+    local me = BanditBrain.Get(bandit)
+    local level = me and me.cured and 0 or BWOWeek.SymptomLevel(BWOGMD.Get().general.wa or 0)
     if id % 4 > 0 and level > 0 and ZombRand(100) < level * 4 then
         local tasks = BanditPrograms.Symptoms(bandit)
         if #tasks > 0 then return go(tasks) end

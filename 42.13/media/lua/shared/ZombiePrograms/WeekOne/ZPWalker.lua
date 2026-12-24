@@ -13,7 +13,8 @@ local function pedestrian(baseWalk)
     program.Main = function(bandit)
         local function go(tasks) return {status = true, next = "Main", tasks = tasks} end
         local id = math.abs(BanditUtils.GetCharacterID(bandit))
-        local level = BWOWeek.SymptomLevel(BWOGMD.Get().general.wa or 0)
+        local brain = BanditBrain.Get(bandit)
+        local level = brain and brain.cured and 0 or BWOWeek.SymptomLevel(BWOGMD.Get().general.wa or 0)
         local walkType = level < 2 and baseWalk or "Walk"
 
         -- run from zombies

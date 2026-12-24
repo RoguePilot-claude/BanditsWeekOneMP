@@ -37,6 +37,8 @@ BWOTalk.topics = {
     {"Say hello", function() return pick({"Hey there!", "Hello!", "Hi! Lovely day, isn't it?", "Howdy."}), "WaveHi" end},
     {"How are you?", function(bandit)
         if BWOLayer.HealthShare(bandit) < 0.4 then return pick({"I think I'm going to die!", "Please... I need help!"}) end
+        local mine = BanditBrain.Get(bandit)
+        if mine and mine.cured then return "Much better, thanks to your medicine!" end
         local level = BWOWeek.SymptomLevel(hour())
         if level == 0 then return pick({"I'm great! A little stressed lately...", "Good, thanks! People are acting strangely, though.", "Excellent, how are you?"}) end
         if level == 1 then return pick({"Fine... just a slight headache.", "Ugh, a headache, and I feel sick..."}) end
@@ -104,7 +106,7 @@ BWOTalk.Follow = function(player, id)
     if not bandit then return end
     local name = player:getUsername()
     -- those who came along before may always follow again
-    if brain.masterName ~= name and followers(name) >= BWOTalk.maxFollowers then
+    if brain.masterName ~= name and not brain.cured and followers(name) >= BWOTalk.maxFollowers then
         return BWOTalk.Reply(bandit, brain, "You have enough people with you. Ask one of them to wait first.", GREEN)
     end
     brain.master = BanditUtils.GetCharacterID(player)
@@ -205,6 +207,7 @@ local function onMenu(playerNum, context, worldobjects, test)
         if BWOItemTransfer.GetCash(player) < 5 then tip.notAvailable = true end
     end
     if BWOWork.CanHeal(player, bandit) then menu:addOption("Treat wounds", player, BWOTalk.Heal, id) end
+    BWOFavoursMenu.Fill(player, context, menu, brain)
     for _, topic in ipairs(BWOTalk.topics) do menu:addOption(topic[1], player, BWOTalk.Topic, id, topic) end
     if not mine then menu:addOption("Insult", player, BWOTalk.Insult, id) end
 end

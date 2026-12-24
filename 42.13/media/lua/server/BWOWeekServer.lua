@@ -75,7 +75,7 @@ BWOWeekServer.TurnCivilians = function(wa)
         local brain = p.brain
         local program = brain.program and brain.program.name
         -- followers are safe, also the ones told to wait
-        if p.zombie and program and BWOWeek.CivilianPrograms[program] and not brain.masterName and (brain.infection or 0) < 100 and ZombRandFloat(0, 100) < chance then
+        if p.zombie and program and BWOWeek.CivilianPrograms[program] and not brain.masterName and not brain.cured and (brain.infection or 0) < 100 and ZombRandFloat(0, 100) < chance then
             local ok, done = pcall(infect, p.zombie)
             if not ok then print("[BWO][ERR] turning: " .. tostring(done)) end
             if ok then brain.infection = 100; turned = turned + 1 end

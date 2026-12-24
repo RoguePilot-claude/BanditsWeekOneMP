@@ -573,10 +573,13 @@ BWOMenu.CleanTrash = function(player, square)
     local item = playerInv:getFirstTagEvalRecurse(ItemTag.CLEAR_ASHES, BWOUtils.predicateNotBroken)
 
     if item then
-        local transferAction = ISInventoryTransferUtil.newInventoryTransferAction(player, item, item:getContainer(), playerInv, 100)
-        ISTimedActionQueue.add(transferAction)
-        ISTimedActionQueue.add(ISEquipWeaponAction:new(player, item, 30, true))
+        -- walk first: walkAdj() empties the list of actions
         if luautils.walkAdj(player, square) then
+            -- moving a thing to where it already is would stop everything after it
+            if item:getContainer() ~= playerInv then
+                ISTimedActionQueue.add(ISInventoryTransferUtil.newInventoryTransferAction(player, item, item:getContainer(), playerInv, 100))
+            end
+            if player:getPrimaryHandItem() ~= item then ISTimedActionQueue.add(ISEquipWeaponAction:new(player, item, 30, true)) end
             ISTimedActionQueue.add(TACleanTrash:new(player, square))
         end
     end

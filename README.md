@@ -14,6 +14,10 @@ This fork is not made or endorsed by him.
 - Around town: people join protests, watch street artists and queue at the banks. Theft and break-ins have witnesses. Prices rise every day.
 - Phones call the police, an ambulance, the fire department or a bodyguard for hire. Cash machines give money once a day until the banks run dry.
 - Orders to all of your followers at once, and markers that show where they are. Tips for street artists and the homeless.
+- Ask people for news: they tell you about road blocks, protests or gangs and mark the place on your screen.
+- Feed the homeless, or give a sick person antibiotics so that they do not turn. The police pay for criminals you stop while there are still police.
+- Orders for a fight: hold fire, no guns, pick up what they can use.
+- Works next to other mods. If the server has Gunz of Marz or Brita's Armor Pack (B42), some people carry their guns and wear their armour (an option sets how many).
 - Talk to people by typing in the normal chat, or by right-clicking them.
 
 ## Trying it

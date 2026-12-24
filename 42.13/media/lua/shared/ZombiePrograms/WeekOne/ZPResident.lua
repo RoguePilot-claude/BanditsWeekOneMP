@@ -21,7 +21,7 @@ ZombiePrograms.Resident.Main = function(bandit)
     bandit:setVariable("WalkSpeed", 0.71)
 
     -- the sickness spreads through the week
-    local level = BWOWeek.SymptomLevel(BWOGMD.Get().general.wa or 0)
+    local level = brain.cured and 0 or BWOWeek.SymptomLevel(BWOGMD.Get().general.wa or 0)
     if level > 0 and ZombRand(100) < level * 4 then
         local subTasks = BanditPrograms.Symptoms(bandit)
         if #subTasks > 0 then return {status=true, next="Main", tasks=subTasks} end

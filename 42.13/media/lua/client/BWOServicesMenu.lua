@@ -63,6 +63,7 @@ local function onMenu(playerNum, context, worldobjects, test)
         menu:addOption("Everybody follow me", player, order, false)
         menu:addOption("Everybody wait here", player, order, true)
         menu:addOption("Where is everybody?", player, where)
+        BWOFavoursMenu.Orders(player, context, menu)
     end
 end
 

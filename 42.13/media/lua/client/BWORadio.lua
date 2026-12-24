@@ -15,8 +15,8 @@ local function getEmitter(device)
         if vehiclePart then
             vehicle = vehiclePart:getVehicle()
             if vehicle then
-                local x, y, z = vehicle:getX(), vehicle:getY(), vehicle:getZ()
-                id = x .. "-" .. y .. "-" .. z
+                -- not its place: a moving car would get a new sound for every line, on top of the old one
+                id = "car" .. vehicle:getId()
                 emitter = vehicle:getEmitter()
             end
         end
@@ -100,6 +100,8 @@ local function onTick()
 
             local deviceData = v.device:getDeviceData()
             if not deviceData then
+                v.wemitter:stopAll()
+                getWorld():returnOwnershipOfEmitter(v.wemitter)
                 cache[id] = nil
                 break
             end
@@ -131,8 +133,9 @@ local function onTick()
             end
 
             if deviceData:isInventoryDevice() then
-                v.wemitter:setVolumeAll(0)
-                v.wemitter:tick()
+                -- a radio in a bag or hand stays silent; give the emitter back, or one is lost for every line
+                v.wemitter:stopAll()
+                getWorld():returnOwnershipOfEmitter(v.wemitter)
                 cache[id] = nil
                 break
             end

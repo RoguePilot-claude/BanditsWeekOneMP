@@ -129,42 +129,38 @@ BWORoles.player = {
 
 BWORoles.player.butcher.logic = {}
 
-BWORoles.player.butcher.logic.transferToContainer = function(player, item, destContainer)
-    local payItemTypes = {
-        ["Base.Beef"] = 5,
-        ["Base.Steak"] = 6,
-    }
+-- dollars for a kilo
+local MEAT = {["Base.Beef"] = 5, ["Base.Steak"] = 6}
+local COLD = {restaurantdisplay = true, freezer = true, fridge = true}
+-- by item number, because a new copy from the server can lose its mod data
+local sold = {}
 
-    local payContainerTypes = {
-        ["restaurantdisplay"] = true,
-        ["freezer"] = true,
-        ["fridge"] = true
-    }
+local function inKitchen(container)
+    local parent = container and COLD[container:getType()] and container:getParent()
+    local square = parent and parent:getSquare()
+    local room = square and square:getRoom()
+    return room ~= nil and (BWORooms.IsKitchen(room) and BWORooms.IsRestaurant(room) or room:getName() == "gigamartkitchen")
+end
 
-    if not item:isFood() then return end
-    if not item:isFresh() then return end
-    if not item:isUncooked() then return end
-
-    local destContainerType = destContainer:getType()
-    if not payContainerTypes[destContainerType] then return end
-
-    local md = item:getModData()
-    md.BWO = md.BWO or {}
-    if md.BWO.sold then return end
-
-    local weight = item:getActualWeight()
-    local own
-    for itemType, value in pairs(payItemTypes) do
-        if item:getFullType() == itemType then
-            own = math.floor(weight * value)
-            break
-        end
-    end
-
-    if own and own > 0 then
+-- fresh raw meat, brought to the kitchen of a restaurant; every piece pays once
+BWORoles.player.butcher.logic.transferToContainer = function(player, item, srcContainer, destContainer)
+    local price = MEAT[item:getFullType()]
+    if not price or sold[item:getID()] or not BWOWork.Open() then return end
+    if not srcContainer or not srcContainer:isInCharacterInventory(player) or not inKitchen(destContainer) then return end
+    if not item:isFood() or not item:isFresh() or not item:isUncooked() then return end
+    -- not what comes from a shop
+    local tag = item:getModData().BWO
+    if tag and (tag.shopping or tag.bought) then return end
+    local own = math.floor(item:getActualWeight() * price)
+    if own > 0 then
+        sold[item:getID()] = true
         BWOItemTransfer.Earn(player, own)
-        md.BWO.sold = true
     end
+end
+
+-- meat that a kitchen already had cannot be sold to one
+BWORoles.player.butcher.logic.taken = function(item, srcContainer)
+    if MEAT[item:getFullType()] and inKitchen(srcContainer) then sold[item:getID()] = true end
 end
 
 BWORoles.player.postman.logic = {}
@@ -177,7 +173,7 @@ BWORoles.player.postman.logic.transferToContainer = function(player, item, destC
     md.BWO = md.BWO or {}
     if md.BWO.delivered then return end
 
-    if destContainerType == "postbox" then
+    if destContainerType == "postbox" and destContainerParent then
         local boxId = string.format("%d-%d", destContainerParent:getX(), destContainerParent:getY())
         local boxData = BWOPostData.GetBox(boxId)
         if boxData then
@@ -191,7 +187,6 @@ BWORoles.player.postman.logic.transferToContainer = function(player, item, destC
 end
 
 BWORoles.checkRequirements = function(player, role)
-    if true then return true end
     local roleData = BWORoles.player[role]
     if not roleData then return false end
 

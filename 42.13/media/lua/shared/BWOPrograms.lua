@@ -449,7 +449,7 @@ BanditPrograms.WorkArea.Police = function(bandit, workArea)
 
     local weapons = {
         melee = "Base.Nightstick",
-        secondary = BanditWeapons.Make("Base.Pistol", 1)
+        secondary = BWOLayer.MakeGun("Base.Pistol", 1)
     }
   
     local transformTask = BWOUtils.GetTransformTask(bandit, outfit, weapons)

@@ -77,14 +77,16 @@ local function everyOneMinute()
         -- ensure it exists
         local square = getCell():getGridSquare(jukebox.x, jukebox.y, jukebox.z)
         if square then
-            local isoJukebox = BanditUtils.GetIsoObject(jukebox.x, jukebox.y, jukebox.z, "Boombox") or BanditUtils.GetIsoObject(jukebox.x, jukebox.y, jukebox.z, "Jukebox")
+            local boombox = BanditUtils.GetIsoObject(jukebox.x, jukebox.y, jukebox.z, "Boombox")
+            local isoJukebox = boombox or BanditUtils.GetIsoObject(jukebox.x, jukebox.y, jukebox.z, "Jukebox")
             if not isoJukebox then
                 if jukebox.on then BWOJukebox.TurnOff(jukebox.x, jukebox.y, jukebox.z) end
                 BWOSound.RemoveFromObject({x = jukebox.x, y = jukebox.y, z = jukebox.z, sound = jukebox.sound})
                 BWOJukebox.Remove(jukebox.x, jukebox.y, jukebox.z)
                 return
             end
-            if jukebox.on then
+            -- a boombox has batteries, a jukebox needs power
+            if jukebox.on and (boombox or getWorld():isHydroPowerOn() or square:haveElectricity()) then
                 local song = jukebox.sound
                 if not song or (jukebox.till or 0) < getTimestamp() then
                     jukebox.sound = BanditUtils.Choice(playlist).clip

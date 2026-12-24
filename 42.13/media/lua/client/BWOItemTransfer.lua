@@ -274,6 +274,7 @@ local onTransferItem = function(data, moved)
 
     if instanceof(destContainerParent, "IsoPlayer") or instanceof(containerCharacter, "IsoPlayer") then 
         -- that means taking things
+        BWORoles.player.butcher.logic.taken(item, data.srcContainer)
 
         -- shopping
         if isShopping then
@@ -286,10 +287,10 @@ local onTransferItem = function(data, moved)
         end
     
     else 
-        if BWORoles.checkRequirements(player, "postman") then
-            BWORoles.player.postman.logic.transferToContainer(player, item, destContainer)
-        elseif BWORoles.checkRequirements(player, "butcher") then
-            BWORoles.player.butcher.logic.transferToContainer(player, item, destContainer)
+        -- anybody may deliver mail
+        BWORoles.player.postman.logic.transferToContainer(player, item, destContainer)
+        if BWORoles.checkRequirements(player, "butcher") then
+            BWORoles.player.butcher.logic.transferToContainer(player, item, data.srcContainer, destContainer)
         end
 
         local md = item:getModData()

@@ -13,6 +13,8 @@ local function open()
     return general and general.gameStarted and (general.wa or 0) <= BWOWork.LAST_HOUR
 end
 
+BWOWork.Open = open
+
 local function isJob(player, name)
     return CharacterProfession[name] ~= nil and player:getDescriptor():getCharacterProfession() == CharacterProfession[name]
 end

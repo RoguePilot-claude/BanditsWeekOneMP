@@ -140,6 +140,8 @@ local function install()
     Act.noteKill = function(player, record, now)
         local ok, err = pcall(BWOAnger.Hit, player, record and record.uid, true)
         if not ok then print("[BWO][ERR] kill: " .. tostring(err)) end
+        ok, err = pcall(BWOFavours.Killed, player, record and record.uid)
+        if not ok then print("[BWO][ERR] reward: " .. tostring(err)) end
         return kill(player, record, now)
     end
 end

@@ -53,7 +53,7 @@ local function load()
         for vanilla, list in pairs(BWOModGear[kind]) do
             local good = {}
             for _, itemType in ipairs(list) do
-                if getScriptManager():FindItem(itemType) and (kind ~= "weapons" or BanditWeapons.Make(itemType, 2)) then table.insert(good, itemType) end
+                if getScriptManager():FindItem(itemType) then table.insert(good, itemType) end
             end
             if #good > 0 then usable[kind][vanilla] = good end
             usable.count = usable.count + #good
@@ -62,39 +62,25 @@ local function load()
     print("[BWO] gear from other mods: " .. usable.count)
 end
 
-local function swap(kind, itemType, chance)
+-- the same character always gets the same things, also after a restart
+local function swap(kind, itemType, n, chance)
     local list = usable[kind][itemType]
-    if list and ZombRand(100) < chance then return list[ZombRand(#list) + 1] end
+    if list and n * 37 % 100 < chance then return list[n % #list + 1] end
     return itemType
 end
 
--- a changed copy; the list of the Bandits mod itself stays as it is
-BWOModGear.Dress = function(bandit)
+-- a changed copy of character n (BWOSpawner makes the A-Life people from it)
+BWOModGear.Dress = function(person, n)
+    if not usable then load() end
+    if usable.count == 0 then return person end
     local chance = BWOWeek.Option("ModGear", 50)
     local ret = {}
-    for k, v in pairs(bandit) do ret[k] = v end
+    for k, v in pairs(person) do ret[k] = v end
     for _, kind in ipairs({"weapons", "clothing"}) do
-        if bandit[kind] then
+        if person[kind] then
             ret[kind] = {}
-            for slot, itemType in pairs(bandit[kind]) do ret[kind][slot] = swap(kind, itemType, chance) end
+            for slot, itemType in pairs(person[kind]) do ret[kind][slot] = swap(kind, itemType, n, chance) end
         end
     end
     return ret
-end
-
-local function install()
-    if BWOModGear.original then return end
-    load()
-    if usable.count == 0 then return end
-    BWOModGear.original = BanditCustom.GetFromClan
-    BanditCustom.GetFromClan = function(cid)
-        local list = BWOModGear.original(cid)
-        local ret = {}
-        for bid, bandit in pairs(list) do ret[bid] = BWOModGear.Dress(bandit) end
-        return ret
-    end
-end
-
-if isServer() then
-    Events.OnServerStarted.Add(install)
 end
