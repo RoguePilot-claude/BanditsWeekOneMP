@@ -9,7 +9,7 @@ ZombieActions.Cook = {}
 ZombieActions.Cook.onStart = function(zombie, task)
 
     task.anim = "ChopFood"
-    zombie:setBumpType(task.anim)
+    BWOEngine.Pose(zombie, task.anim, task)
 
     return true
 end
@@ -20,7 +20,7 @@ ZombieActions.Cook.onWorking = function(zombie, task)
     end
     local bumpType = zombie:getBumpType()
     if bumpType ~= task.anim then
-        zombie:setBumpType(task.anim)
+        BWOEngine.Pose(zombie, task.anim, task)
     end
     
     local recipe = task.recipe

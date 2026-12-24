@@ -18,7 +18,7 @@ ZombieActions.Collect.onStart = function(zombie, task)
     end
 
     task.anim = anim
-    zombie:setBumpType(task.anim)
+    BWOEngine.Pose(zombie, task.anim, task)
 
     local square = zombie:getCell():getGridSquare(task.item.x, task.item.y, task.item.z)
     if not square then return true end

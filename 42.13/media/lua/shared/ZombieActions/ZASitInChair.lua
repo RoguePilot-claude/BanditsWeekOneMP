@@ -62,7 +62,7 @@ ZombieActions.SitInChair.onStart = function(zombie, task)
         zombie:playSound(task.voice)
     end
 
-    zombie:setBumpType(task.anim)
+    BWOEngine.Pose(zombie, task.anim, task)
 
     return true
 end
@@ -75,7 +75,7 @@ ZombieActions.SitInChair.onWorking = function(zombie, task)
 
     local bumpType = zombie:getBumpType()
     if bumpType ~= task.anim then
-        zombie:setBumpType(task.anim)
+        BWOEngine.Pose(zombie, task.anim, task)
     end
 
     return false

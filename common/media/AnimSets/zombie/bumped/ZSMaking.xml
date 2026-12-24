@@ -2,7 +2,7 @@
 <animNode>
 	<m_Name>ZSMaking</m_Name>
 	<m_AnimName>Bob_IdleMaking</m_AnimName>
-	<m_Looped>false</m_Looped>
+	<m_Looped>true</m_Looped>
 	<m_UpperOnly>false</m_UpperOnly>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
 	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
@@ -15,9 +15,4 @@
 		<m_Type>STRING</m_Type>
 		<m_StringValue>Making</m_StringValue>
 	</m_Conditions>
-	<m_Events>
-		<m_EventName>SetVariable</m_EventName>
-		<m_Time>End</m_Time>
-		<m_ParameterValue>BumpAnimFinished=true</m_ParameterValue>
-	</m_Events>
 </animNode>

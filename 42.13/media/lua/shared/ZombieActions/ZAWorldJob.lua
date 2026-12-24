@@ -25,7 +25,7 @@ ZombieActions.WorldJob.onWorking = function(zombie, task)
     zombie:faceLocationF(fx, fy)
     if task.time <= 0 then return true end
     if zombie:getBumpType() ~= task.anim then
-        zombie:setBumpType(task.anim)
+        BWOEngine.Pose(zombie, task.anim, task)
         if task.sound and not zombie:getEmitter():isPlaying(task.sound) then zombie:getEmitter():playSound(task.sound) end
     end
     return false

@@ -78,6 +78,10 @@ local function onServerCommand(module, command, args)
     if brain then brain.weapons, brain.clothing, brain.worn, brain.bag = args.weapons, args.clothing, args.worn, args.bag end
     local body = BanditZombie.Cache[args.id]
     if not body or not body:isAlive() then return end
+    -- the game that moves the follower also counts their rounds
+    if args.added and BanditUtils.IsController(body) then
+        for slot, rounds in pairs(args.added) do ProjectALife.Weapons.addReserve(body, slot, rounds) end
+    end
     local visuals, on = body:getItemVisuals(), {}
     for i = 0, visuals:size() - 1 do on[visuals:get(i):getItemType()] = true end
     for itemType, tint in pairs(args.worn or {}) do

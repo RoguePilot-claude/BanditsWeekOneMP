@@ -2,7 +2,7 @@ ZombieActions = ZombieActions or {}
 
 ZombieActions.Talk = {}
 ZombieActions.Talk.onStart = function(zombie, task)
-    zombie:setBumpType(task.anim)
+    BWOEngine.Pose(zombie, task.anim, task)
     zombie:addLineChatElement(task.line, 0.2, 0.8, 0.1)
     return true
 end

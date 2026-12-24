@@ -33,7 +33,7 @@ ZombieActions.TimeEvent.onWorking = function(zombie, task)
 
     local bumpType = zombie:getBumpType()
     if bumpType ~= task.anim then 
-        zombie:setBumpType(task.anim)
+        BWOEngine.Pose(zombie, task.anim, task)
     end
 
     if task.sound then

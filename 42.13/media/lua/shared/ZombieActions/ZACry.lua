@@ -3,7 +3,7 @@ ZombieActions = ZombieActions or {}
 ZombieActions.Cry = {}
 ZombieActions.Cry.onStart = function(zombie, task)
     task.anim = "Cry" .. tostring(1 + ZombRand(3))
-    zombie:setBumpType(task.anim)
+    BWOEngine.Pose(zombie, task.anim, task)
     local emitter = zombie:getEmitter()
     if zombie:isFemale() then
         if not emitter:isPlaying("FemaleDespair") then

@@ -37,14 +37,15 @@ function BWOFollowers.Settle(id)
         C.recruit(player, uidOf(id), {open = true})
         entry = BWOFollowers.Entry(id)
         if not entry then return false end
+        brain.led = true
         if BWOGear.Learn then BWOGear.Learn(brain) end
     end
-    local order = brain.program.name == "StayPut" and "hold" or "follow"
+    local order = (brain.program.name == "StayPut" or brain.down) and "hold" or "follow"
     if not (entry.state and entry.state.order == order) then C.order(player, {uid = uidOf(id), order = order}) end
     return true
 end
 
-function BWOFollowers.Changed(id, player) BWOFollowers.wishes[id] = {player = player, till = getTimestamp() + TRY} end
+function BWOFollowers.Changed(id, player, again) BWOFollowers.wishes[id] = {player = player, till = getTimestamp() + TRY, again = again} end
 
 local lastCheck = 0
 function BWOFollowers.Update()
@@ -58,7 +59,7 @@ function BWOFollowers.Update()
         elseif getTimestamp() > wish.till then
             BWOFollowers.wishes[id] = nil
             local brain = brainOf(id)
-            if brain and brain.masterName and not BWOFollowers.Entry(id) then
+            if brain and brain.masterName and not BWOFollowers.Entry(id) and not wish.again then
                 brain.master, brain.masterName, brain.program = false, false, {name = "Walker", stage = "Prepare"}
                 sendServerCommand("BWOLayer", "Part", {id = id, master = false, masterName = false, program = brain.program})
             end
@@ -76,6 +77,11 @@ local function onMinute()
             if master and brain.master ~= master then
                 brain.master = master
                 sendServerCommand("BWOLayer", "Part", {id = id, master = master})
+            end
+            -- A-Life lets people go when their leader dies; they join again when the leader is back
+            if master and brain.led and not BWOFollowers.wishes[id] and not BWOFollowers.Entry(id) then
+                local leader = playerNamed(brain.masterName)
+                if leader and leader:isAlive() then BWOFollowers.Changed(id, leader, true) end
             end
         end
     end

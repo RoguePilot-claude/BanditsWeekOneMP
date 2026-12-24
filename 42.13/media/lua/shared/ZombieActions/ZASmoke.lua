@@ -27,7 +27,7 @@ ZombieActions.Smoke.onWorking = function(zombie, task)
         local bumpType = zombie:getBumpType()
         if bumpType ~= task.anim then 
             -- zombie:playSound("Smoke")
-            zombie:setBumpType(task.anim)
+            BWOEngine.Pose(zombie, task.anim, task)
         end
     end
 end

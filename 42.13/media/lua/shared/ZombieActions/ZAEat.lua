@@ -218,7 +218,7 @@ ZombieActions.Eat.onStart = function(zombie, task)
         zombie:setSecondaryHandItem(nil)
     end
 
-    zombie:setBumpType(task.anim)
+    BWOEngine.Pose(zombie, task.anim, task)
 
     if task.sound then
         local emitter = zombie:getEmitter()

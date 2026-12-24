@@ -16,7 +16,7 @@ ZombieActions.DropItem.onStart = function(zombie, task)
     end
 
     task.anim = anim
-    zombie:setBumpType(task.anim)
+    BWOEngine.Pose(zombie, task.anim, task)
 
     return true
 end

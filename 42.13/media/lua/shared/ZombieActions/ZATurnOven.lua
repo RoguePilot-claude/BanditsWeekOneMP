@@ -12,7 +12,7 @@ ZombieActions.TurnOven.onStart = function(zombie, task)
 
     if oven:Activated() ~= task.active then
         task.anim = "Give"
-        zombie:setBumpType(task.anim)
+        BWOEngine.Pose(zombie, task.anim, task)
     end
 
     return true

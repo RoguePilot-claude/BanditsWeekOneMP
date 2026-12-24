@@ -1,15 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <animNode x_extends="ZSEat.xml">
 	<m_Name>ZSEatFromPot</m_Name>
+	<m_Looped>true</m_Looped>
 	<m_AnimName>Bob_IdleDrinkCookingPot</m_AnimName>
 	<m_Conditions>
 		<m_Name>BumpType</m_Name>
 		<m_Type>STRING</m_Type>
 		<m_StringValue>EatFromPot</m_StringValue>
 	</m_Conditions>
-	<m_Events>
-		<m_EventName>SetVariable</m_EventName>
-		<m_Time>End</m_Time>
-		<m_ParameterValue>BumpAnimFinished=true</m_ParameterValue>
-	</m_Events>
 </animNode>

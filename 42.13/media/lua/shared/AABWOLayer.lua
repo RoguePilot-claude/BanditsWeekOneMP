@@ -19,7 +19,7 @@ BanditClusterCount = 32
 BanditClusters = BanditClusters or {}
 for c = 0, BanditClusterCount - 1 do BanditClusters[c] = BanditClusters[c] or {} end
 local misc = {Queue = {}}
-local LOCAL = {tasks = true, stationary = true}      -- belongs to the machine that runs the person
+local LOCAL = {tasks = true, stationary = true, lying = true, stuck = true, saidUntil = true}      -- belongs to the machine that runs the person
 
 function GetBanditCluster(id) return math.abs(math.floor(id or 0)) % BanditClusterCount end
 function GetBanditClusterData(id) return BanditClusters[GetBanditCluster(id)] end
@@ -51,8 +51,12 @@ function BWOLayer.Merge(c, data)
         local before = old[id]
         if before then
             for k in pairs(LOCAL) do brain[k] = before[k] end
-            if before.program and brain.program and before.program.name == brain.program.name then brain.program = before.program end
+            -- the programs change by themselves on the player's side; only a new one from the server counts
+            if before.program and brain.program and before.sentProgram == brain.program.name then
+                brain.sentProgram, brain.program = brain.program.name, before.program
+            end
         end
+        brain.sentProgram = brain.sentProgram or brain.program and brain.program.name
         brain.tasks = brain.tasks or {}
         new[id] = brain
     end
@@ -139,7 +143,13 @@ end
 function BanditUtils.GetMoveTaskTarget(_, x, y, z, id, isPlayer, walkType, dist) return BanditUtils.GetMoveTask(0, x, y, z, walkType, dist) end
 
 -- players on this machine's list
+-- a Java list, as our older code expects it
 function BanditPlayer.GetPlayers()
+    local out = ArrayList.new()
+    for _, p in ipairs(BWOLayer.Players()) do out:add(p) end
+    return out
+end
+function BWOLayer.Players()
     local out, list = {}, getOnlinePlayers()
     if list and list:size() > 0 then
         for i = 0, list:size() - 1 do table.insert(out, list:get(i)) end
@@ -176,12 +186,12 @@ Events.OnTick.Add(function()
 end)
 
 local function nearest(zombie, list, test)
-    local best = {}
+    local best = {dist = math.huge}
     local x, y, z = zombie:getX(), zombie:getY(), zombie:getZ()
     for id, o in pairs(list) do
         if math.abs(o.z - z) < 1 and (not test or test(o)) then
             local d = BanditUtils.DistTo(x, y, o.x, o.y)
-            if not best.dist or d < best.dist then best = {id = id, x = o.x, y = o.y, z = o.z, dist = d} end
+            if d < best.dist then best = {id = id, x = o.x, y = o.y, z = o.z, dist = d} end
         end
     end
     return best
@@ -189,7 +199,7 @@ end
 function BanditUtils.GetClosestZombieLocation(zombie) return nearest(zombie, BanditZombie.CacheLightZ) end
 function BanditUtils.GetClosestPlayerLocation(zombie)
     local list = {}
-    for _, p in ipairs(BanditPlayer.GetPlayers()) do
+    for _, p in ipairs(BWOLayer.Players()) do
         if p:isAlive() and not BanditPlayer.IsGhost(p) then list[p:getOnlineID()] = {x = p:getX(), y = p:getY(), z = p:getZ()} end
     end
     return nearest(zombie, list)
@@ -199,7 +209,7 @@ function BanditUtils.GetTarget() return {}, nil end
 function Bandit.GetCombatWalktype() return "Run" end
 
 -- ---------- items ----------
-local INSTEAD = {["Bandits.Book"] = "Base.Book", ["Bandits.Cigarette"] = "Base.CigaretteSingle", ["Bandits.WateringCan"] = "Base.WateredCan"}
+local INSTEAD = {["Bandits.Book"] = "Base.Book", ["Bandits.Cigarette"] = "Base.CigaretteSingle", ["Bandits.WateringCan"] = "Base.WateredCan", ["Bandits.BeerBottle"] = "Base.BeerBottle", ["Bandits.Extinguisher"] = "Base.Extinguisher"}
 function BanditCompatibility.GetLegacyItem(name) return INSTEAD[name] or name end
 function BanditCompatibility.InstanceItem(name)
     name = BanditCompatibility.GetLegacyItem(name)

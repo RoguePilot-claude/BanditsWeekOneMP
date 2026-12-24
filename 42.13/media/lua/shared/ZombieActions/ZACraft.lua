@@ -8,7 +8,7 @@ end
 ZombieActions.Craft = {}
 ZombieActions.Craft.onStart = function(zombie, task)
     if task.craftData.anim then
-        zombie:setBumpType(task.craftData.anim)
+        BWOEngine.Pose(zombie, task.craftData.anim, task)
     end
     return true
 end
@@ -20,7 +20,7 @@ ZombieActions.Craft.onWorking = function(zombie, task)
 
     local bumpType = zombie:getBumpType()
     if bumpType ~= task.craftData.anim then
-        zombie:setBumpType(task.craftData.anim)
+        BWOEngine.Pose(zombie, task.craftData.anim, task)
     end
 
     return false

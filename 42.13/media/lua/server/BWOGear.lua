@@ -18,7 +18,7 @@ local function remove(item)
     return true
 end
 local function held(shell, itemType) return shell:getInventory():getFirstType(itemType) end
-local function send(brain) sendServerCommand("BWOGear", "Changed", {id = brain.id, weapons = brain.weapons, clothing = brain.clothing, worn = brain.worn, bag = brain.bag}) end
+local function send(brain, added) sendServerCommand("BWOGear", "Changed", {id = brain.id, weapons = brain.weapons, clothing = brain.clothing, worn = brain.worn, bag = brain.bag, added = added}) end
 
 -- the first time somebody joins: what do they have on them
 function BWOGear.Learn(brain)
@@ -42,9 +42,22 @@ function BWOGear.Learn(brain)
     send(brain)
 end
 
+-- the list A-Life dresses the body from, for everybody and again later
+function BWOGear.Listed(shell, item)
+    local data, itemType = shell:getModData(), item:getFullType()
+    local types, tints = {}, {}
+    for i, t in ipairs(data.ProjectALifeClothingTypes or {}) do types[i] = t; tints[i] = data.ProjectALifeClothingTints and data.ProjectALifeClothingTints[i] or "" end
+    for _, t in ipairs(types) do if t == itemType then return end end
+    local tint = item:getVisual() and item:getVisual():getTint()
+    table.insert(types, itemType)
+    table.insert(tints, tint and string.format("%.3f,%.3f,%.3f", tint:getRedFloat(), tint:getGreenFloat(), tint:getBlueFloat()) or "")
+    data.ProjectALifeClothingTypes, data.ProjectALifeClothingTints = types, tints
+end
+
 -- everybody near has to see new clothes; A-Life only tells them about clothes coming off
 local function wear(shell, brain, item)
     if not ProjectALife.ProfileHydrator.wear(shell, item) then return false end
+    BWOGear.Listed(shell, item)
     local tint = item:getVisual() and item:getVisual():getTint()
     brain.worn = brain.worn or {}
     brain.worn[item:getFullType()] = tint and {r = tint:getRedFloat(), g = tint:getGreenFloat(), b = tint:getBlueFloat()} or {}
@@ -102,7 +115,12 @@ local function give(player, shell, brain, item)
     move(item:getContainer(), shell:getInventory(), item)
     ProjectALife.CompanionGear.given(uid, shell:getInventory(), {item})
     if slot == "clothing" then
-        if not wear(shell, brain, item) then return "I can't wear that." end
+        if not wear(shell, brain, item) then
+            move(shell:getInventory(), player:getInventory(), item)
+            ProjectALife.CompanionGear.removed(uid, shell, shell:getInventory(), {item})
+            return "I can't wear that.", true
+        end
+        ProjectALife.Companions.write(uid, function(r) r.memory.outfitPinned = true end)
         brain.clothing[key] = itemType
     else
         if slot == "melee" then brain.weapons.melee = itemType else brain.weapons[slot] = {name = itemType} end
@@ -121,7 +139,7 @@ local function boxOf(gun)
 end
 
 local function giveAmmo(player, shell, brain)
-    local total = 0
+    local total, added = 0, {}
     for _, slot in ipairs({"primary", "secondary"}) do
         local name = brain.weapons and brain.weapons[slot] and brain.weapons[slot].name
         local gun = name and (held(shell, name) or instanceItem(name))
@@ -141,10 +159,10 @@ local function giveAmmo(player, shell, brain)
                     end
                 end
             end
-            if spare > 0 then ProjectALife.Weapons.addReserve(shell, slot, spare); total = total + spare end
+            if spare > 0 then ProjectALife.Weapons.addReserve(shell, slot, spare); added[slot] = spare; total = total + spare end
         end
     end
-    return total
+    return total, added
 end
 
 function BWOGear.Command(command, player, args)
@@ -152,7 +170,7 @@ function BWOGear.Command(command, player, args)
     if not brain or brain.masterName ~= player:getUsername() then return end
     local shell = ProjectALife.Companions.shellOf("bwo:" .. args.id)
     if not shell or BanditUtils.DistTo(shell:getX(), shell:getY(), player:getX(), player:getY()) > RANGE then return end
-    local text, changed
+    local text, changed, added
     if command == "Give" and args.item then
         local item = player:getInventory():getItemWithIDRecursiv(args.item)
         if not item then return end
@@ -162,11 +180,12 @@ function BWOGear.Command(command, player, args)
         changed = takeBack(player, shell, brain, args.slot, args.key)
         text = changed and "Here you are." or nil
     elseif command == "Ammo" then
-        local count = giveAmmo(player, shell, brain)
+        local count
+        count, added = giveAmmo(player, shell, brain)
         changed = count > 0
         text = changed and "Thanks, that's " .. count .. " rounds." or "You have nothing that fits my gun."
     end
-    if changed then send(brain); ProjectALife.Animations.syncPresentation(shell) end
+    if changed then send(brain, added); ProjectALife.Animations.syncPresentation(shell) end
     if text then sendServerCommand(player, "BWOTalk", "Say", {id = args.id, text = text}) end
     return changed, text
 end
@@ -183,8 +202,9 @@ if isServer() then
             if not brain or not brain.worn or not body then return end
             for itemType in pairs(brain.worn) do
                 local item = held(body, itemType)
-                if item then ProjectALife.ProfileHydrator.wear(body, item) end
+                if item and ProjectALife.ProfileHydrator.wear(body, item) then BWOGear.Listed(body, item) end
             end
+            ProjectALife.Animations.syncPresentation(body)
             send(brain)
         end)
     end

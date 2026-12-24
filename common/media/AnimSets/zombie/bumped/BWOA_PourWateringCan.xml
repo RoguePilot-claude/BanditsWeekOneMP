@@ -2,7 +2,7 @@
 <animNode>
 	<m_Name>BWOA_PourWateringCan</m_Name>
 	<m_AnimName>Bob_Water_WaterinCan</m_AnimName>
-	<m_Looped>false</m_Looped>
+	<m_Looped>true</m_Looped>
 	<m_EarlyBlendOut>false</m_EarlyBlendOut>
 	<m_SpeedScale>0.8</m_SpeedScale>
 	<m_BlendTime>0.30</m_BlendTime>
@@ -11,9 +11,4 @@
 		<m_Type>STRING</m_Type>
 		<m_StringValue>PourWateringCan</m_StringValue>
 	</m_Conditions>
-	<m_Events>
-		<m_EventName>SetVariable</m_EventName>
-		<m_Time>End</m_Time>
-		<m_ParameterValue>BumpAnimFinished=true</m_ParameterValue>
-	</m_Events>
 </animNode>

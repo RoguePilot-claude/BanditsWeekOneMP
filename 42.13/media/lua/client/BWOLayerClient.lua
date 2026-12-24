@@ -4,6 +4,7 @@ Events.OnServerCommand.Add(function(module, command, args)
     local brain = GetBanditClusterData(args.id)[args.id]
     if not brain then return end
     for k, v in pairs(args) do
+        if k == "program" then brain.sentProgram = v.name end
         if k ~= "id" and not (k == "program" and brain.program and brain.program.name == v.name) then brain[k] = v end
     end
 end)

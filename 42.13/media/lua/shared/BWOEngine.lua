@@ -17,14 +17,49 @@ end
 -- ---------- animations ----------
 local function presetId(anim) return "bwo_" .. string.lower(anim) end
 for _, name in ipairs(BWOAnimNames) do
-    local ok, why = ProjectALife.Animations.registerPreset({id = presetId(name), bumpType = name, hidden = true, timeoutMs = 60000})
+    local ok, why = ProjectALife.Animations.registerPreset({id = presetId(name), bumpType = name, hidden = true, looped = not BWOAnimOnce[name], timeoutMs = 60000})
     if not ok and why ~= "preset_duplicate" then print("[BWO][WARN] animation " .. name .. " " .. tostring(why)) end
 end
-function E.Play(zombie, anim, ms)
+-- things in the hand belong to the animation: every player's game then shows them by itself
+local FOOD = {"Base.Burger", "Base.Burrito", "Base.CakeCarrot", "Base.CakeCheeseCake", "Base.CakeChocolate", "Base.ChickenFried", "Base.ConeIcecream", "Base.DoughnutFrosted", "Base.DoughnutJelly", "Base.DoughnutPlain", "Base.EggOmelette", "Base.FishFried", "Base.FriedOnionRings", "Base.Fries", "Base.MeatDumpling", "Base.Pancakes", "Base.Perogies", "Base.PieApple", "Base.PiePumpkin", "Base.Pizza", "Base.PotatoPancakes", "Base.ShrimpFriedCraft", "Base.TofuFried", "farming.Salad"}
+local PROPS = {{{"SitInChairEat", "Cashier", "Eat1Hand"}, FOOD}, {{"SitInChairEat"}, {"Base.Plate", "Base.Fork"}}, {{"ReadBook", "SitInChairRead"}, {"Bandits.Book"}},
+    {{"Drink", "SitInChairDrink", "Cashier"}, {"Bandits.BeerBottle", "Base.BeerBottle"}}, {{"Smoke", "SitInChairSmoke"}, {"Bandits.Cigarette"}},
+    {{"PourWateringCan"}, {"Bandits.WateringCan"}}, {{"Extinguish"}, {"Bandits.Extinguisher"}}}
+local props = {}
+for _, group in ipairs(PROPS) do
+    for _, anim in ipairs(group[1]) do
+        for _, item in ipairs(group[2]) do
+            for hand, tag in pairs({primary = "r", secondary = "l"}) do
+                local id = string.sub("bwo_" .. tag .. "_" .. string.lower(string.gsub(item, "^%w+%.", "")) .. "_" .. string.lower(anim), 1, 40)
+                local ok, why = ProjectALife.Animations.registerPreset({id = id, bumpType = anim, hidden = true, looped = true, timeoutMs = 60000, handsFree = true, prop = BanditCompatibility.GetLegacyItem(item), hand = hand})
+                if ok or why == "preset_duplicate" then
+                    props[anim .. item .. tag] = id
+                end
+            end
+        end
+    end
+end
+function E.Play(zombie, anim, ms, item, left)
     if not anim or anim == "" then return end
-    local ok, why = ProjectALife.Animations.apply(zombie, presetId(anim), true, math.max(400, ms or 2800))
+    local ok, why = ProjectALife.Animations.apply(zombie, item and props[anim .. item .. (left and "l" or "r")] or presetId(anim), true, math.max(400, ms or 2800))
     if not ok then E.stats.animRefused = (E.stats.animRefused or 0) + 1; E.stats.animWhy = tostring(anim) .. " " .. tostring(why) end
     return ok
+end
+
+-- the actions ask for a pose, again and again while they last; the item in the hand stays with it
+function E.Pose(zombie, anim, task)
+    if not anim or anim == "" then return end
+    local brain = BanditBrain.Get(zombie)
+    local run = brain and E.running[brain.id]
+    if run and run.shown and run.shown.anim == anim then
+        if zombie:getBumpType() == anim then return end
+    elseif run then run.shown = {anim = anim, item = task and task.item, left = task and task.left} end
+    local shown = run and run.shown or {}
+    local now = getTimestampMs()
+    if run and (run.poseAt or 0) > now then return end          -- not more than twice a second: each one is sent to everybody
+    if run then run.poseAt = now + 500 end
+    local ok = E.Play(zombie, anim, math.max(BWOAnimOnce[anim] and 1500 or 5000, ((task and task.time or 0) + 60) * TICK), shown.item, shown.left)
+    if run and ok then run.playing = true end
 end
 
 -- ---------- the simple actions ----------
@@ -102,9 +137,12 @@ local function begin(zombie, brain, task)
     task.time = task.time or 100
     task.anim = task.anim or nil
     E.stats.tasks = E.stats.tasks + 1
-    local run = {zombie = zombie, brain = brain, task = task, last = getTimestampMs()}
+    local run = {zombie = zombie, brain = brain, task = task, last = getTimestampMs(), started = getTimestampMs()}
     E.running[brain.id] = run
-    if task.anim then run.playing = E.Play(zombie, task.anim, task.time * TICK + 500) end
+    if task.anim then
+        E.Pose(zombie, task.anim, task)
+        if run.playing and task.item and props[task.anim .. task.item .. (task.left and "l" or "r")] then task.item = nil end
+    end
     local ok, err = pcall(action.onStart, zombie, task)
     if not ok then problem(task.action .. " start", err); finish(zombie, brain.id, false) end
 end
@@ -116,13 +154,37 @@ local function interrupted(zombie)
     return data.ProjectALifeBehaviorIntent ~= nil and data.ProjectALifeBehaviorIntent ~= "bwo_task" and data.ProjectALifeBehaviorIntent ~= "bwo_wait"
 end
 
+-- somebody knocked down takes no new decisions: A-Life treats them like a badly hurt person
+local lastDown = 0
+Events.OnTick.Add(function()
+    local now = getTimestampMs()
+    if now - lastDown < 500 then return end
+    lastDown = now
+    for id, one in pairs(BanditZombie.CacheLightB) do
+        local zombie = one.brain and (one.brain.down or one.brain.held) and BanditZombie.Cache[id]
+        if zombie and BanditUtils.IsController(zombie) then
+            local data = zombie:getModData()
+            if one.brain.down then
+                one.brain.held = true
+                if ProjectALife.Movement and ProjectALife.Movement.stop and not one.brain.lying then pcall(ProjectALife.Movement.stop, zombie) end
+                E.LieDown(zombie, one.brain)
+                data.ProjectALifeInjuryHoldUntilMs = now + 1500
+            else
+                one.brain.held, one.brain.lying, data.ProjectALifeInjuryHoldUntilMs = nil, nil, nil
+                ProjectALife.Animations.clear(zombie)
+            end
+        end
+    end
+end)
+
 Events.OnTick.Add(function()
     local now = getTimestampMs()
     for id, run in pairs(E.running) do
         local zombie, task = run.zombie, run.task
         local dt = now - run.last
         if not zombie:isAlive() or not zombie:getSquare() then E.running[id] = nil
-        elseif run.seen and interrupted(zombie) then finish(zombie, id, false)
+        elseif not BanditUtils.IsController(zombie) then E.running[id] = nil      -- another player's game moves them now
+        elseif (run.seen or now - run.started > 600) and interrupted(zombie) then finish(zombie, id, false)
         else
             run.last = now
             task.time = task.time - dt / TICK
@@ -159,18 +221,18 @@ local function finishAll(zombie, brain)
     brain.tasks = {}
 end
 
+function E.LieDown(zombie, brain)
+    local now = getTimestampMs()
+    if not brain.lying then brain.lying = now; finishAll(zombie, brain); E.Play(zombie, "Faint", 2500)
+    elseif now - brain.lying > 2400 then E.Play(zombie, "Sleep", 60000) end
+end
+
 -- a companion who was knocked down lies there, whatever else is going on
 function E.Lie(actor, zombie, context)
     local id = BWOLayer.IdOfUid(actor.uid)
     local brain = id and GetBanditClusterData(id)[id]
     if not brain then return nil end
-    if not brain.down then
-        if brain.lying then brain.lying = nil; ProjectALife.Animations.clear(zombie) end
-        return nil
-    end
-    local now = getTimestampMs()
-    if not brain.lying then brain.lying = now; E.Play(zombie, "Faint", 2500)
-    elseif now - brain.lying > 2400 then E.Play(zombie, "Sleep", 60000) end
+    if not brain.down then return nil end
     return wait(actor, context, "bwo_down", 1200)
 end
 
@@ -184,13 +246,13 @@ function E.Evaluate(actor, zombie, context)
     -- followers are led by A-Life's own companion behaviour; until it has them they walk up to their leader
     if brain.masterName then
         if actor.memory and actor.memory.companion then finishAll(zombie, brain); return nil end
-        for _, p in ipairs(BanditPlayer.GetPlayers()) do
+        for _, p in ipairs(BWOLayer.Players()) do
             if p:getUsername() == brain.masterName and BanditUtils.DistTo(p:getX(), p:getY(), zombie:getX(), zombie:getY()) > 3 then
                 finishAll(zombie, brain)
+                brain.stationary = false
                 return context.startMovement(actor, zombie, {x = p:getX(), y = p:getY(), z = p:getZ()}, "bwo_join", {pace = "walk", tolerance = 2, timeoutMs = 15000, homeOk = true}) or wait(actor, context, "bwo_wait", 500)
-            end
+            elseif p:getUsername() == brain.masterName then return wait(actor, context, "bwo_wait", 500) end
         end
-        return wait(actor, context, "bwo_wait", 500)
     end
     if E.running[id] then E.running[id].seen = true; return wait(actor, context, "bwo_task", 250) end
 
@@ -220,10 +282,28 @@ function E.Evaluate(actor, zombie, context)
     end
     if brain.stationary then table.remove(brain.tasks, 1); return wait(actor, context, "bwo_wait", 1500) end
     task.started = true
-    local state = context.startMovement(actor, zombie, {x = task.x + 0.5, y = task.y + 0.5, z = task.z}, "bwo_walk",
+    -- a place somebody could not reach is closed to them for a minute: a few steps to the side, then they try again
+    local goal, M = {x = task.x + 0.5, y = task.y + 0.5, z = task.z}, ProjectALife.Movement
+    if M and M.goalRefused and M.goalRefused(actor.uid, goal, getTimestampMs()) then
+        E.stats.detours = (E.stats.detours or 0) + 1
+        for _ = 1, 6 do
+            local square = getCell():getGridSquare(math.floor(zombie:getX()) + ZombRand(13) - 6, math.floor(zombie:getY()) + ZombRand(13) - 6, math.floor(zombie:getZ()))
+            local side = square and square:isFree(false) and {x = square:getX() + 0.5, y = square:getY() + 0.5, z = square:getZ()}
+            if side and not M.goalRefused(actor.uid, side, getTimestampMs()) then
+                goal = side
+                task.x, task.y, task.z = square:getX(), square:getY(), square:getZ()
+                break
+            end
+        end
+    end
+    local state, why = context.startMovement(actor, zombie, goal, "bwo_walk",
         {pace = PACE[task.walkType] or "walk", tolerance = 0.6, timeoutMs = 45000, homeOk = true})
     if state then E.stats.moves = E.stats.moves + 1; return state end
     E.stats.refused = E.stats.refused + 1
+    E.why = E.why or {}
+    local far = BanditUtils.DistTo(zombie:getX(), zombie:getY(), task.x, task.y)
+    local key = tostring(why) .. " " .. tostring(brain.program.name) .. (far > 60 and " far" or far < 1 and " here" or "")
+    E.why[key] = (E.why[key] or 0) + 1
     table.remove(brain.tasks, 1)
     return wait(actor, context, "bwo_wait", 1500 + ZombRand(1500))
 end

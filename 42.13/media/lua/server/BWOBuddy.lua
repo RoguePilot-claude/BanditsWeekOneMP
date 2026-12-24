@@ -31,7 +31,7 @@ end
 
 BWOBuddy.Unset = function(username)
     local old, id = each(function(b) return b.masterName == username end)
-    if old then old.buddy, old.down = false, false; BWOBuddy.Protect(id, false); sync(old) end
+    if old then old.buddy, old.down = false, false; BWOBuddy.Protect(id, false); sync(old); BWOFollowers.Settle(id) end
 end
 BWOBuddy.Set = function(username, id)
     local brain = brainOf(id)
@@ -46,7 +46,7 @@ BWOBuddy.Down = function(id)
     local brain = brainOf(id)
     if not brain or not brain.buddy or brain.down then return false end
     brain.down = getTimestamp()
-    sync(brain); tell(brain.masterName, (brain.fullname or "Your companion") .. " is down!")
+    sync(brain); BWOFollowers.Settle(id); tell(brain.masterName, (brain.fullname or "Your companion") .. " is down!")
     return true
 end
 
@@ -63,7 +63,7 @@ BWOBuddy.Update = function(force)
                 for _, z in pairs(BanditZombie.CacheLightZ) do if BanditUtils.DistTo(z.x, z.y, shell:getX(), shell:getY()) < NEAR then crowd = crowd + 1 end end
             end
             if crowd < CROWD or since >= BWOBuddy.LONGEST then
-                b.down = false; sync(b); tell(b.masterName, (b.fullname or "Your companion") .. " is back up")
+                b.down = false; sync(b); BWOFollowers.Settle(id); tell(b.masterName, (b.fullname or "Your companion") .. " is back up")
             end
         end
     end)

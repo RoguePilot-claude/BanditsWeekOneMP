@@ -15,7 +15,7 @@ ZombieActions.LootItems.onWorking = function(zombie, task)
     if task.time <= 0 then return true end
 
     if zombie:getBumpType() ~= task.anim then 
-        zombie:setBumpType(task.anim)
+        BWOEngine.Pose(zombie, task.anim, task)
     end
 
     return false

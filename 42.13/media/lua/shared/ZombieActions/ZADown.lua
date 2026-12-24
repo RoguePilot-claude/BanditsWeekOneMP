@@ -12,10 +12,10 @@ ZombieActions.Down.onWorking = function(zombie, task)
     if not brain or not brain.down then return true end
     task.time = 1000
     if zombie:getBumpType() ~= "Faint" and not task.lying then
-        zombie:setBumpType("Faint")
+        BWOEngine.Pose(zombie, "Faint", task)
         task.lying = getTimestampMs()
     elseif task.lying and getTimestampMs() - task.lying > 2500 then
-        zombie:setBumpType("Sleep")
+        BWOEngine.Pose(zombie, "Sleep", task)
     end
     return false
 end

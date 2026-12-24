@@ -11,13 +11,13 @@ ZombieActions.PushUp.onWorking = function(zombie, task)
     
     if not zombie:isBumped() then
         if task.stage == 1 then
-            zombie:setBumpType("PushUpIn")
+            BWOEngine.Pose(zombie, "PushUpIn", task)
         elseif task.stage < 17 then
-            zombie:setBumpType("PushUpLoop1")
+            BWOEngine.Pose(zombie, "PushUpLoop1", task)
         elseif task.stage < 19 then
-            zombie:setBumpType("PushUpLoop2")
+            BWOEngine.Pose(zombie, "PushUpLoop2", task)
         else
-            zombie:setBumpType("PushUpOut")
+            BWOEngine.Pose(zombie, "PushUpOut", task)
         end
 
         task.stage = task.stage + 1

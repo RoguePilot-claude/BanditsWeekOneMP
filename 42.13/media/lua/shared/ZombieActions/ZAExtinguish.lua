@@ -44,7 +44,7 @@ ZombieActions.Extinguish.onWorking = function(zombie, task)
     else
         local bumpType = zombie:getBumpType()
         if bumpType ~= task.anim then 
-            zombie:setBumpType(task.anim)
+            BWOEngine.Pose(zombie, task.anim, task)
 
             if task.sound then
                 local emitter = zombie:getEmitter()

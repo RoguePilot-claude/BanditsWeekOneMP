@@ -2,6 +2,7 @@
 <animNode>
 	<m_Name>ZSDrinkFromBottle</m_Name>
 	<m_AnimName>Bob_DrinkFromBottle</m_AnimName>
+	<m_Looped>true</m_Looped>
 	<m_BlendTime>0.30</m_BlendTime>
 	<m_SpeedScale>0.80</m_SpeedScale>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>

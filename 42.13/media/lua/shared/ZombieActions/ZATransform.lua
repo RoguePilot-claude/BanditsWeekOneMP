@@ -3,7 +3,7 @@ ZombieActions = ZombieActions or {}
 ZombieActions.Transform = {}
 ZombieActions.Transform.onStart = function(zombie, task)
     
-    zombie:setBumpType("Transform")
+    BWOEngine.Pose(zombie, "Transform", task)
     return true
 end
 

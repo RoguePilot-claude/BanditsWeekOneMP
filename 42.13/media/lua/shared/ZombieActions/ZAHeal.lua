@@ -11,12 +11,12 @@ ZombieActions.Heal.onWorking = function(zombie, task)
     
     if not zombie:isBumped() then
         if task.stage == 1 then
-            zombie:setBumpType("CPRStart")
+            BWOEngine.Pose(zombie, "CPRStart", task)
         elseif task.stage < 20 then
-            zombie:setBumpType("CPRLoop")
+            BWOEngine.Pose(zombie, "CPRLoop", task)
             -- zombie:addLineChatElement(tostring(task.stage - 1), 0, 1, 0)
         else
-            zombie:setBumpType("CPREnd")
+            BWOEngine.Pose(zombie, "CPREnd", task)
         end
 
         task.stage = task.stage + 1
