@@ -201,7 +201,7 @@ Events.OnTick.Add(function()
             task.time = task.time - dt / TICK
             local ok, over = pcall(ZombieActions[task.action].onWorking, zombie, task)
             if not ok then problem(task.action .. " work", over) end
-            if not ok or over or task.time <= -60 then finish(zombie, id, true) end
+            if not ok or over or task.time <= -60 then finish(zombie, id, ok) end
         end
     end
 end)

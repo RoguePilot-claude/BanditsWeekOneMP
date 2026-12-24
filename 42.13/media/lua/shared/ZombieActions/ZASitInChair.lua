@@ -68,10 +68,12 @@ ZombieActions.SitInChair.onStart = function(zombie, task)
 end
 
 ZombieActions.SitInChair.onWorking = function(zombie, task)
-    zombie:setX(task.nx)
-    zombie:setY(task.ny)
-    zombie:setZ(task.z)
-    zombie:faceLocationF(task.fx, task.fy)
+    if task.nx then
+        zombie:setX(task.nx)
+        zombie:setY(task.ny)
+        zombie:setZ(task.z)
+        zombie:faceLocationF(task.fx, task.fy)
+    end
 
     local bumpType = zombie:getBumpType()
     if bumpType ~= task.anim then
@@ -83,11 +85,8 @@ end
 
 ZombieActions.SitInChair.onComplete = function(zombie, task)
     if task.item then
-        if task.left then
-            zombie:setSecondaryHandItem(nil)
-        else
-            zombie:setPrimaryHandItem(nil)
-        end
+        zombie:setPrimaryHandItem(nil)
+        zombie:setSecondaryHandItem(nil)
     end
     return true
 end
