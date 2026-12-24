@@ -21,7 +21,7 @@ ZombiePrograms.Patrol.Main = function(bandit)
         endurance = 0
     end 
     
-    local subTasks = BanditPrograms.FollowRoad(bandit, walkType)
+    local subTasks = BanditPrograms.FollowRoad(bandit, walkType) or {}
     if #subTasks > 0 then
         for _, subTask in pairs(subTasks) do
             table.insert(tasks, subTask)
