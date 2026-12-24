@@ -15,7 +15,8 @@ local function release(body)
 end
 
 local function noZombiesYet()
-    local general = BWOGMD.Get().general
+    local data = BWOGMD.Get()
+    local general = data and data.general
     return general ~= nil and general.wa ~= nil and general.wa < BWOGuard.FIRST_ZOMBIE
 end
 
@@ -34,6 +35,7 @@ local function onTick()
     local cell = getCell()
     if not cell or not getPlayer() then return end
     local quiet = noZombiesYet()
+    if not quiet and next(held) == nil then return end
     local list = cell:getZombieList()
     for i = 0, list:size() - 1 do
         local body = list:get(i)

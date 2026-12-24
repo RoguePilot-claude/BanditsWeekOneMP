@@ -23,7 +23,7 @@ ZombiePrograms.Inhabitant.Main = function(bandit)
         Bandit.ClearTasks(bandit)
         Bandit.SetProgram(bandit, "Walker", {})
         local brain = BanditBrain.Get(bandit)
-        Bandit.ForceSyncPart(bandit, {id = brain.id, program = brain.program})
+        if brain then Bandit.ForceSyncPart(bandit, {id = brain.id, program = brain.program}) end
         return go({})
     end
 
@@ -62,7 +62,7 @@ ZombiePrograms.Inhabitant.Main = function(bandit)
                         if lightWalks[key] > 10 then lightTried[key], lightWalks[key] = getTimestamp() + 300, 0 end
                         return go({BanditUtils.GetMoveTask(0, stand:getX(), stand:getY(), stand:getZ(), "Walk", dist, false)})
                     elseif dist <= 0.7 then
-                        lightTried[key] = getTimestamp() + 60
+                        lightTried[key], lightWalks[key] = getTimestamp() + 60, 0
                         return go({{action = "LightToggle", anim = "Loot", active = on, x = at:getX(), y = at:getY(), z = at:getZ()}})
                     end
                 end
