@@ -13,7 +13,7 @@ local PLAYER_CLOSE_DISTANCE = 70
 local function newCar(id, model, x, y, rot)
     local m = BWOTraffic.models[model] or BWOTraffic.models[1]
     return {id = id, parts = BWOFakeVehicleParts.InstanceParts(m[1], m[2]), x = x, y = y, z = 0, rot = rot, steer = 0, speed = 0,
-            route = {}, index = 1, ex = 0, ey = 0, er = 0,
+            route = {}, index = 1,
             emitter = getWorld():getFreeEmitter(x, y, 0), emitter2 = getWorld():getFreeEmitter(x, y, 0)}
 end
 
@@ -169,6 +169,7 @@ end
 local function onServerCommand(module, command, args)
     if module ~= "BWOTraffic" or command ~= "Cars" then return end
     local byId, seen = {}, {}
+    local graph, now = BWOUtils.GetDriveGraph(), getTimestampMs()
     for _, vehicle in ipairs(BWOFakeVehicle.tab) do byId[vehicle.id] = vehicle end
     for _, data in pairs(args.cars or {}) do
         seen[data.id] = true
@@ -179,17 +180,9 @@ local function onServerCommand(module, command, args)
             table.insert(BWOFakeVehicle.tab, vehicle)
         end
         for n, id in pairs(data.n) do vehicle.route[data.i + n - 1] = id end
-        local dx, dy = data.x - vehicle.x, data.y - vehicle.y
-        if dx * dx + dy * dy > 100 or vehicle.index > data.i + 2 then
-            -- too far off to hide
-            vehicle.x, vehicle.y, vehicle.rot, vehicle.index = data.x, data.y, data.r, data.i
-            vehicle.ex, vehicle.ey, vehicle.er = 0, 0, 0
-        else
-            vehicle.ex, vehicle.ey, vehicle.er = dx, dy, BWOTraffic.Angle(data.r - vehicle.rot)
-            vehicle.index = math.max(vehicle.index, data.i)
+        if graph then
+            BWOTraffic.Receive(vehicle, graph, {x = data.x, y = data.y, rot = data.r, speed = data.s, index = data.i, blocked = data.b}, BWOTraffic.Age(data.t, now))
         end
-        vehicle.speed = data.s
-        vehicle.blocked = data.b
     end
     if args.full then
         for i = #BWOFakeVehicle.tab, 1, -1 do
@@ -253,7 +246,7 @@ end
 
 local function onTick()
     local now = getTimestampMs()
-    local dt = last and math.min((now - last) / 1000, 0.25) or 0
+    local dt = last and math.min((now - last) / 1000, 1) or 0
     last = now
     ticks = ticks + 1
     local player = getSpecificPlayer(0)
@@ -271,13 +264,7 @@ local function onTick()
             playSoundVehicle2(vehicle, "BWOCarHorn")
         end
         if vehicle.own then BWOTraffic.Extend(vehicle, graph, 6) end
-        BWOTraffic.Move(vehicle, graph, dt, blocked)
-
-        -- drift to where the server has the car
-        local share = math.min(1, dt * 2.5)
-        vehicle.x, vehicle.ex = vehicle.x + vehicle.ex * share, vehicle.ex * (1 - share)
-        vehicle.y, vehicle.ey = vehicle.y + vehicle.ey * share, vehicle.ey * (1 - share)
-        vehicle.rot, vehicle.er = (vehicle.rot + vehicle.er * share) % (math.pi * 2), vehicle.er * (1 - share)
+        BWOTraffic.Show(vehicle, graph, dt, blocked)
 
         local dx, dy = px - vehicle.x, py - vehicle.y
         local close = dx * dx + dy * dy < PLAYER_CLOSE_DISTANCE * PLAYER_CLOSE_DISTANCE

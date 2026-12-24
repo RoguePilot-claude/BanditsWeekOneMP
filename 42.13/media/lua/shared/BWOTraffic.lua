@@ -90,6 +90,50 @@ BWOTraffic.Move = function(car, graph, seconds, blocked)
     end
 end
 
+-- ---------- what a player sees ----------
+-- Updates come late, and not all equally late. car.real is the car as it should be at this moment; the
+-- car on the screen has its own small distance from it. That distance only shrinks while the car drives,
+-- slower than it drives: a car runs a little faster or slower for a moment, but never slides, jumps
+-- or goes backwards.
+local CATCH_UP, SNAP = 0.35, 14
+local delay                          -- the shortest way from the server's clock to ours, in ms
+
+-- how old is an update that was sent at this time of the server's clock? In seconds.
+BWOTraffic.Age = function(sentAt, now)
+    local way = now - sentAt
+    -- creeps up, in case the clocks drift apart
+    delay = delay and math.min(delay + 0.5, way) or way
+    if way - delay > 5000 then delay = way end
+    return math.min((way - delay) / 1000, 1.5)
+end
+
+-- data: x, y, rot, speed, index and blocked from the server
+BWOTraffic.Receive = function(car, graph, data, age)
+    local real = {x = data.x, y = data.y, rot = data.rot, speed = data.speed, steer = 0, index = data.index, route = car.route}
+    BWOTraffic.Move(real, graph, age, data.blocked)
+    car.real, car.blocked = real, data.blocked
+    car.ox, car.oy, car.orot = car.x - real.x, car.y - real.y, BWOTraffic.Angle(car.rot - real.rot)
+    if car.ox * car.ox + car.oy * car.oy > SNAP * SNAP then car.ox, car.oy, car.orot = 0, 0, 0 end
+end
+
+BWOTraffic.Show = function(car, graph, dt, blocked)
+    local real = car.real
+    if not real then
+        real = {x = car.x, y = car.y, rot = car.rot, speed = car.speed, steer = 0, index = car.index, route = car.route}
+        car.real, car.ox, car.oy, car.orot = real, 0, 0, 0
+    end
+    BWOTraffic.Move(real, graph, dt, blocked)
+    local off = math.sqrt(car.ox * car.ox + car.oy * car.oy)
+    local way = real.speed * TILES * dt
+    if off > 0.001 then
+        local keep = 1 - math.min(off * math.min(1, dt * 2.5), way * CATCH_UP) / off
+        car.ox, car.oy = car.ox * keep, car.oy * keep
+    end
+    car.orot = car.orot * (1 - math.min(1, way * 0.5))
+    car.x, car.y, car.rot = real.x + car.ox, real.y + car.oy, (real.rot + car.orot) % TWO_PI
+    car.speed, car.steer, car.index = real.speed, real.steer, real.index
+end
+
 -- is something with this radius on the road in front of the car?
 BWOTraffic.InFront = function(car, x, y, radius, distance)
     local c, s = math.cos(car.rot), math.sin(car.rot)

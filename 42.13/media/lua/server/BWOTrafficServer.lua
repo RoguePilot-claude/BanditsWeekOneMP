@@ -102,7 +102,7 @@ end
 local function pack(car)
     local nodesAhead = {}
     for n = 0, 5 do nodesAhead[n + 1] = car.route[car.index + n] end
-    return {id = car.id, m = car.model, x = car.x, y = car.y, r = car.rot, s = car.speed, i = car.index, n = nodesAhead, b = car.blocked == true}
+    return {id = car.id, m = car.model, x = car.x, y = car.y, r = car.rot, s = car.speed, i = car.index, n = nodesAhead, b = car.blocked == true, t = car.at or getTimestampMs()}
 end
 
 local function send(players, only)
@@ -153,6 +153,7 @@ local function onTick()
         local car = cars[i]
         BWOTraffic.Extend(car, graph, 6)
         BWOTraffic.Move(car, graph, dt, car.blocked)
+        car.at = now
         local dist = closest(players, car.x, car.y)
         if car.stuck > STUCK or dist > FORGET or (#cars > target and dist > SPAWN_MIN) then table.remove(cars, i) end
     end
