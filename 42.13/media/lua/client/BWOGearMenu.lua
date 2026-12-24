@@ -106,9 +106,10 @@ Events.OnTick.Add(function()
         local body = one.brain and one.brain.masterName and BanditZombie.Cache[id]
         if body and BanditUtils.IsController(body) then
             local data = body:getModData()
-            local a, b = tonumber(data.ProjectALifePrimaryAmmoUnits) or 0, tonumber(data.ProjectALifeSecondaryAmmoUnits) or 0
-            if told[id] ~= a .. "/" .. b then
-                told[id] = a .. "/" .. b
+            local a, b = tonumber(data.ProjectALifePrimaryAmmoUnits), tonumber(data.ProjectALifeSecondaryAmmoUnits)
+            local text = tostring(a) .. "/" .. tostring(b)
+            if (a or b) and told[id] ~= text then
+                told[id] = text
                 sendClientCommand(getPlayer(), "BWOGear", "Rounds", {id = id, primary = a, secondary = b})
             end
         end

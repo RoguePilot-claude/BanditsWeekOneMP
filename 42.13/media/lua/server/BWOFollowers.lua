@@ -79,14 +79,18 @@ local function onMinute()
                 brain.master = master
                 sendServerCommand("BWOLayer", "Part", {id = id, master = master})
             end
+            local leader, entry = brain.masterName and playerNamed(brain.masterName), brain.masterName and BWOFollowers.Entry(id)
+            if brain.masterName and brain.led then
+                if not leader or leader:isDead() or BWOFollowers.died[brain.masterName] then brain.apart = true
+                elseif entry then brain.apart = nil end
+            end
             if brain.masterName and brain.led and not BWOFollowers.wishes[id] then
-                local leader, entry = playerNamed(brain.masterName), BWOFollowers.Entry(id)
-                if not leader or leader:isDead() or BWOFollowers.died[brain.masterName] then brain.apart = true end
                 if leader and leader:isAlive() then
-                    local order = (brain.program.name == "StayPut" or brain.down) and "hold" or "follow"
+                    local hold = brain.program.name == "StayPut" or brain.down
+                    local move = entry and entry.state and entry.state.move
                     if entry then
                         -- they got up, or were let off, while the leader was away
-                        if entry.state and entry.state.order ~= order then BWOFollowers.Changed(id, leader, true) end
+                        if hold and move == "follow" or not hold and (move == "hold" or move == "wait") then BWOFollowers.Changed(id, leader, true) end
                     elseif brain.apart then
                         -- A-Life lets people go when their leader dies; they join again
                         BWOFollowers.Changed(id, leader, true)

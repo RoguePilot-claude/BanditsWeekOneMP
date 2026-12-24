@@ -18,11 +18,14 @@ Events.OnHitZombie.Add(onHit)
 if Events.ProjectALife_NpcHit then Events.ProjectALife_NpcHit.Add(onHit) end
 
 BWOBuddyMenu = {}
+-- the menu calls with empty places at the end, which the game's own function refuses
+local function send(player, command, id) sendClientCommand(player, "BWOBuddy", command, {id = id}) end
+
 BWOBuddyMenu.Fill = function(player, menu, brain, bandit)
     local id = brain.id
-    if brain.buddy then menu:addOption("Stop being my companion", player, sendClientCommand, "BWOBuddy", "Unset", {id = id})
+    if brain.buddy then menu:addOption("Stop being my companion", player, send, "Unset", id)
     else
-        menu:addOption("Be my companion (can't die)", player, sendClientCommand, "BWOBuddy", "Set", {id = id})
-        menu:addOption("Bandage wounds", player, sendClientCommand, "BWOBuddy", "Treat", {id = id})
+        menu:addOption("Be my companion (can't die)", player, send, "Set", id)
+        menu:addOption("Bandage wounds", player, send, "Treat", id)
     end
 end
