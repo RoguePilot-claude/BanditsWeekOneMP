@@ -36,7 +36,7 @@ BWOWitness.Change = change
 
 BWOWitness.CheckFriendlyFire = function(bandit, attacker)
     if not attacker or not instanceof(attacker, "IsoPlayer") or attacker:isNpc() or not attacker:isLocalPlayer() then return end
-    if not bandit:getVariableBoolean("Bandit") then return end
+    if not (BanditBrain.Get(bandit) ~= nil) then return end
     local victim = BanditBrain.Get(bandit)
     if not victim or not victim.program or victim.hostile or victim.hostileP then return end
     -- defending your own home is fine

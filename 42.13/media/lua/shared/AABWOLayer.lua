@@ -296,3 +296,6 @@ function BanditEventMarkerHandler.set(id, icon, time, x, y, color, desc)
     if BWOMarkers then BWOMarkers.Set(id, icon, time, x, y, color, desc) end
 end
 function BanditProjectile.Add() end
+-- changing clothes at work is not in the A-Life version yet
+function Bandit.ApplyClothing() end
+function Bandit.ApplyAttachments() end

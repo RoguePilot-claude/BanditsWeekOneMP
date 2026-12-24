@@ -154,6 +154,26 @@ local function wait(actor, context, intent, ms)
     return {kind = "idle", intent = intent, cooldownUntilMs = getTimestampMs() + ms}
 end
 
+local function finishAll(zombie, brain)
+    if E.running[brain.id] then finish(zombie, brain.id, false) end
+    brain.tasks = {}
+end
+
+-- a companion who was knocked down lies there, whatever else is going on
+function E.Lie(actor, zombie, context)
+    local id = BWOLayer.IdOfUid(actor.uid)
+    local brain = id and GetBanditClusterData(id)[id]
+    if not brain then return nil end
+    if not brain.down then
+        if brain.lying then brain.lying = nil; ProjectALife.Animations.clear(zombie) end
+        return nil
+    end
+    local now = getTimestampMs()
+    if not brain.lying then brain.lying = now; E.Play(zombie, "Faint", 2500)
+    elseif now - brain.lying > 2400 then E.Play(zombie, "Sleep", 60000) end
+    return wait(actor, context, "bwo_down", 1200)
+end
+
 function E.Evaluate(actor, zombie, context)
     local id = BWOLayer.IdOfUid(actor.uid)
     if not id then return nil end
@@ -161,6 +181,17 @@ function E.Evaluate(actor, zombie, context)
     local brain = GetBanditClusterData(id)[id]
     if not brain then return wait(actor, context, "bwo_wait", 2000) end
     brain.id = id
+    -- followers are led by A-Life's own companion behaviour; until it has them they walk up to their leader
+    if brain.masterName then
+        if actor.memory and actor.memory.companion then finishAll(zombie, brain); return nil end
+        for _, p in ipairs(BanditPlayer.GetPlayers()) do
+            if p:getUsername() == brain.masterName and BanditUtils.DistTo(p:getX(), p:getY(), zombie:getX(), zombie:getY()) > 3 then
+                finishAll(zombie, brain)
+                return context.startMovement(actor, zombie, {x = p:getX(), y = p:getY(), z = p:getZ()}, "bwo_join", {pace = "walk", tolerance = 2, timeoutMs = 15000, homeOk = true}) or wait(actor, context, "bwo_wait", 500)
+            end
+        end
+        return wait(actor, context, "bwo_wait", 500)
+    end
     if E.running[id] then E.running[id].seen = true; return wait(actor, context, "bwo_task", 250) end
 
     -- the end of a walk: stand in the middle of the square, the programs measure from there
@@ -201,6 +232,7 @@ function E.Register()
     local R = ProjectALife.ModuleRegistry
     if R.get("bwo") then return end
     local ok, why = R.register({id = "bwo", kind = "orders", priority = 20, evaluate = E.Evaluate})
+    R.register({id = "bwo_down", kind = "orders", priority = 2, evaluate = E.Lie})
     print("[BWO] A-Life behaviour " .. tostring(ok) .. " " .. tostring(why or ""))
 end
 E.Register()

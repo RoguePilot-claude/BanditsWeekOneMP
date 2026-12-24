@@ -23,7 +23,7 @@ local function leaving(bandit, task)
 end
 
 BWONoise.Update = function(bandit)
-    if not isClient() or not bandit:getVariableBoolean("Bandit") then return end
+    if not isClient() or not (BanditBrain.Get(bandit) ~= nil) then return end
     local brain = BanditBrain.Get(bandit)
     if not brain or brain.hostile or brain.hostileP or brain.inVehicle then return end
     if not brain.program or FOLLOWERS[brain.program.name] then return end

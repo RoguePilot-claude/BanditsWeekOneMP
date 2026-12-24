@@ -71,26 +71,23 @@ BWOGearMenu.Fill = function(player, context, menu, brain)
     end
 end
 
+-- new clothes, for everybody who can see the follower
 local function onServerCommand(module, command, args)
     if module ~= "BWOGear" or command ~= "Changed" then return end
-    local bandit = BanditZombie.GetInstanceById(args.id)
-    local cluster = GetBanditClusterData(args.id)
-    local known = cluster and cluster[args.id]
-    local brain = bandit and BanditBrain.Get(bandit)
-    for _, target in ipairs({known or {}, brain or {}}) do
-        target.weapons, target.clothing, target.tint, target.bag, target.gearCondition = args.weapons, args.clothing, args.tint, args.bag, args.gearCondition
+    local brain = GetBanditClusterData(args.id)[args.id]
+    if brain then brain.weapons, brain.clothing, brain.worn, brain.bag = args.weapons, args.clothing, args.worn, args.bag end
+    local body = BanditZombie.Cache[args.id]
+    if not body or not body:isAlive() then return end
+    local visuals, on = body:getItemVisuals(), {}
+    for i = 0, visuals:size() - 1 do on[visuals:get(i):getItemType()] = true end
+    for itemType, tint in pairs(args.worn or {}) do
+        local item = not on[itemType] and instanceItem(itemType)
+        if item and item:getVisual() then
+            if tint.r then item:getVisual():setTint(ImmutableColor.new(tint.r, tint.g, tint.b, 1)) end
+            visuals:add(item:getVisual())
+        end
     end
-    if not bandit or not brain or not bandit:isAlive() then return end
-    -- empty hands: the Bandits mod takes the right weapon when it is needed
-    Bandit.ClearTasks(bandit)
-    bandit:setPrimaryHandItem(nil)
-    bandit:setSecondaryHandItem(nil)
-    bandit:setVariable("BanditPrimary", "")
-    bandit:setVariable("BanditPrimaryType", "")
-    bandit:setVariable("BanditSecondary", "")
-    bandit:resetEquippedHandsModels()
-    Bandit.ApplyClothing(bandit, brain)
-    Bandit.ApplyAttachments(bandit, brain)
+    body:resetModelNextFrame()
 end
 
 Events.OnServerCommand.Add(onServerCommand)

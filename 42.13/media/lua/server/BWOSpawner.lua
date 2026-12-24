@@ -91,7 +91,7 @@ local function create(id, brain, x, y, z)
     local armed = brain.hostile or ARMED[brain.program.name]
     local uid, pos = "bwo:" .. id, {x = math.floor(x) + 0.5, y = math.floor(y) + 0.5, z = math.floor(z or 0)}
     local actor, why = ProjectALife.ActorRegistry.create({uid = uid, operationId = uid, fingerprint = uid, profileId = "bwo_p" .. brain.n .. (armed and "" or "u"),
-        factionId = brain.hostile and HOSTILE or FRIENDLY, worldPosition = pos, memory = {home = pos, spawnOrigin = pos, moduleOverrides = {bwo = "on"}}})
+        factionId = brain.hostile and HOSTILE or FRIENDLY, worldPosition = pos, memory = {home = pos, spawnOrigin = pos, moduleOverrides = {bwo = "on", bwo_down = "on"}}})
     if not actor then print("[BWO][ERR] person not made: " .. tostring(why)); return false end
     return true
 end
@@ -169,16 +169,23 @@ function BWOLayer.Remove(id)
     if BanditClusters[c][id] then BanditClusters[c][id] = nil; TransmitBanditClusterExpicit(c) end
 end
 
-local ALLOWED = {program = true, hostileP = true, stationary = true, saidUntil = true, permaInv = true, hunger = true}
+local ALLOWED = {program = true, hostileP = true, stationary = true, saidUntil = true, permaInv = true, hunger = true, master = true, masterName = true, joined = true, home = true}
 function BWOLayer.Part(part, from)
     local id = tonumber(part.id)
     local brain = id and GetBanditClusterData(id)[id]
     if not brain then return end
     local out = {id = id}
+    if from then
+        local name = from:getUsername()
+        if brain.masterName and brain.masterName ~= name then return end
+        if part.masterName and part.masterName ~= name then return end
+    end
+    local follow = part.masterName ~= nil
     for k, v in pairs(part) do
         if ALLOWED[k] and (k ~= "program" or type(v) == "table" and ZombiePrograms[v.name]) then brain[k] = v; out[k] = v end
     end
     sendServerCommand("BWOLayer", "Part", out)
+    if follow and (brain.masterName or BWOFollowers.Entry(id)) then BWOFollowers.Changed(id, from) end
 end
 
 function BWOLayer.DoWorld(what, a)
@@ -195,6 +202,15 @@ function BWOLayer.DoWorld(what, a)
 end
 
 Events.OnClientCommand.Add(function(module, command, player, args)
+    if module == "Commands" and command == "CloseDoor" and type(args) == "table" and args.x then
+        local square = BanditUtils.DistTo(player:getX(), player:getY(), args.x, args.y) < 120 and getCell():getGridSquare(args.x, args.y, args.z or 0)
+        local objects = square and square:getObjects()
+        for i = 0, objects and objects:size() - 1 or -1 do
+            local o = objects:get(i)
+            if instanceof(o, "IsoDoor") and o:IsOpen() then o:ToggleDoor(player) end
+        end
+        return
+    end
     if module ~= "BWOLayer" or type(args) ~= "table" then return end
     if command == "Part" then BWOLayer.Part(args, player)
     elseif command == "Light" or command == "Stove" or command == "Take" then

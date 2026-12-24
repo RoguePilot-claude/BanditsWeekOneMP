@@ -6,7 +6,7 @@ SFarmingSystem.destroyPlant = function(square)
     if not square then return end
     local zombie = square:getZombie()
     if zombie then
-        local bandit = zombie:getVariableBoolean("Bandit")
+        local bandit = (BanditBrain.Get(zombie) ~= nil)
         if not bandit then 
             args = {}
             args.x = square:getX()
