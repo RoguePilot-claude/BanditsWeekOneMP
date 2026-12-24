@@ -1,0 +1,22 @@
+# Week One Multiplayer: A-Life test version
+
+An unofficial fork of [BanditsWeekOneMP](https://github.com/PAVE44/BanditsWeekOneMP) by **Slayer (PAVE44)**.
+The Week One idea, story, code, art and sound this is built on are his. Please support the original mods.
+This fork is not made or endorsed by him.
+
+**Unfinished test version. Expect bugs.** For Project Zomboid build 42.23, dedicated server.
+
+## What is different here
+- The people are run by [Project A-Life NPCs](https://steamcommunity.com/sharedfiles/filedetails/?id=3803984183) instead of the Bandits mod. A-Life is needed from the Workshop; none of its files are in here.
+- The week in multiplayer: townspeople with homes, jobs and routines, street traffic, police, medics and firefighters.
+- Followers: right-click somebody to ask them along, tell them to wait, give them gear, or make one your companion who cannot die.
+- The story events and the outbreak have not been checked on A-Life yet.
+
+## Trying it
+1. Subscribe to Project A-Life NPCs (Workshop ID 3803984183).
+2. Make a folder `WeekOneALife` in `Zomboid/mods/` and put the folders `42.13` and `common` from here into it.
+3. Do the same on the server and use `Mods=\ProjectALifeNPCs;\WeekOneALife` and `WorkshopItems=3803984183`.
+4. Everybody needs exactly the same version as the server. Do not turn on Bandits or the original Week One mods with it.
+
+## Rights
+The original has no licence, so this fork gives none either. If you are the author and want something changed or taken down, please open an issue.
