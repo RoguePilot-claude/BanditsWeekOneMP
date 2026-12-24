@@ -35,6 +35,7 @@ BWOPlaceEvents.phases = {
     AbandonedVehicle = function(player, event) spawnCar(event, 0.7) end,
     CarMechanic = function(player, event) spawnCar(event, 0.4) end,
     Protest = function(player, event)
+        if (BWOGMD.Get().general.wa or 0) >= BWOWeek.OUTBREAK then return end      -- nobody came by in time
         BanditServer.Spawner.Clan(player, {cid = Bandit.clanMap.Walker, size = 14, program = "Protester", x = event.x, y = event.y, z = 0, hostile = false, hostileP = false})
     end,
 }

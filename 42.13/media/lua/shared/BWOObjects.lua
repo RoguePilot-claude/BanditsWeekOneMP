@@ -64,7 +64,17 @@ local geFullContainer = function(square, objName)
     end
 end
 
+-- a seat somebody is walking to: the next one looks for another
+local SEATS = {Chair = true, Couch = true, Seat = true, Seating = true, Bench = true, Pew = true, Chairs = true, ["Medical Stool"] = true, ["Picknic Table"] = true}
+local claims = {}
+local function claimed(x, y, z, bid)
+    local c = claims[x .. "-" .. y .. "-" .. z]
+    return c ~= nil and c.id ~= bid and c.till > getTimestampMs()
+end
+local function claim(x, y, z, bid) claims[x .. "-" .. y .. "-" .. z] = {id = bid, till = getTimestampMs() + 15000} end
+
 BWOObjects.Find = function (bandit, def, objName, mode)
+    local seat = SEATS[objName] == true
 
     local cell = getCell()
     local bid = BanditUtils.GetZombieID(bandit)
@@ -88,9 +98,12 @@ BWOObjects.Find = function (bandit, def, objName, mode)
             local result = cachedQuery.result
             if result.x and result.y and result.z then
                 local square = cell:getGridSquare(result.x, result.y, result.z)
-                if square and not isTaken(square, bid) then
+                if square and not isTaken(square, bid) and not (seat and claimed(result.x, result.y, result.z, bid)) then
                     local obj = (mode == "ContainerFull") and geFullContainer(square, objName) or getObj(square, objName)
-                    if obj then return obj end
+                    if obj then
+                        if seat then claim(result.x, result.y, result.z, bid) end
+                        return obj
+                    end
                 end
             end
         end
@@ -112,7 +125,7 @@ BWOObjects.Find = function (bandit, def, objName, mode)
     for x = x1, x2 do
         for y = y1, y2 do
             local square = cell:getGridSquare(x, y, z)
-            if square and not isTaken(square, bid) then
+            if square and not isTaken(square, bid) and not (seat and claimed(square:getX(), square:getY(), square:getZ(), bid)) then
                 local obj = (mode == "ContainerFull") and geFullContainer(square, objName) or getObj(square, objName)
                 if obj then
                     local dx, dy = x - bx, y - by
@@ -120,13 +133,17 @@ BWOObjects.Find = function (bandit, def, objName, mode)
                     if dist < foundDist then
                         foundObj, foundDist = obj, dist
                         cache[dir][query].empty = false
-                        cache[dir][query].result = { x = x, y = y, z = z }
+                        cache[dir][query].result = { x = square:getX(), y = square:getY(), z = square:getZ() }
                     end
                 end
             end
         end
     end
 
+    if seat and foundObj then
+        local at = cache[dir][query].result
+        claim(at.x, at.y, at.z, bid)
+    end
     return foundObj
 end
 

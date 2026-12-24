@@ -106,7 +106,7 @@ ZombiePrograms.Entertainer.Main = function(bandit)
         if o == brain.occupation then
             
             if tab.text[minute] then
-                bandit:addLineChatElement(tab.text[minute], 1, 0, 1)
+                Bandit.Line(bandit, tab.text[minute], 1, 0, 1)
                 local task = {action="Time", anim=tab.anim, time=200}
                 table.insert(tasks, task)
             else
