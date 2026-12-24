@@ -69,8 +69,12 @@ end
 
 ZombieActions.SitInChair.onWorking = function(zombie, task)
     if task.nx then
-        zombie:setX(task.nx)
-        zombie:setY(task.ny)
+        if BWOEngine.Near(zombie, task.nx, task.ny) then
+            zombie:setX(task.nx)
+            zombie:setY(task.ny)
+        else
+            BWOEngine.Glide(zombie, task.nx, task.ny)
+        end
         zombie:setZ(task.z)
         zombie:faceLocationF(task.fx, task.fy)
     end

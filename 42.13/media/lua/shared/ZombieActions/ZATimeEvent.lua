@@ -27,8 +27,12 @@ ZombieActions.TimeEvent.onWorking = function(zombie, task)
     end
 
     if task.lx and task.ly then
-        zombie:setX(task.lx)
-        zombie:setY(task.ly)
+        if BWOEngine.Near(zombie, task.lx, task.ly) then
+            zombie:setX(task.lx)
+            zombie:setY(task.ly)
+        else
+            BWOEngine.Glide(zombie, task.lx, task.ly)
+        end
     end
 
     local bumpType = zombie:getBumpType()

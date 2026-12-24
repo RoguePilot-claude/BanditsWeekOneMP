@@ -49,6 +49,73 @@ function E.Play(zombie, anim, ms, item, left)
     return ok
 end
 
+-- ---------- small moves without a jump ----------
+local GLIDE = 2.5               -- tiles per second
+local glides, loose = {}, {}
+function E.Near(zombie, x, y) return math.abs(zombie:getX() - x) < 0.05 and math.abs(zombie:getY() - y) < 0.05 end
+function E.Glide(zombie, x, y)
+    local g, now = glides[zombie], getTimestampMs()
+    if g and g.x == x and g.y == y then return end
+    glides[zombie] = {x = x, y = y, last = now, till = now + 1500}
+end
+local function dropPose(zombie)
+    local l = loose[zombie]
+    loose[zombie] = nil
+    if l and zombie:isAlive() and ProjectALife.Animations.current[zombie] == l.id then ProjectALife.Animations.clear(zombie) end
+end
+local function glideAll()
+    local now = getTimestampMs()
+    for zombie, g in pairs(glides) do
+        local dx, dy = g.x - zombie:getX(), g.y - zombie:getY()
+        local d, step = math.sqrt(dx * dx + dy * dy), GLIDE * math.min(now - g.last, 100) / 1000
+        g.last = now
+        if d < 0.02 or d > 4 or now > g.till or not zombie:isAlive() then glides[zombie] = nil
+        elseif step > 0 then
+            local k = math.min(1, step / d)
+            ProjectALife.AIFence.moveBody(zombie, zombie:getX() + dx * k, zombie:getY() + dy * k, "BWO.glide")
+        end
+    end
+    -- a pose that nothing followed
+    for zombie, l in pairs(loose) do if now >= l.at then dropPose(zombie) end end
+end
+local glideFails = 0
+Events.OnTick.Add(function()
+    local ok, err = pcall(glideAll)
+    if not ok then
+        glides, loose, glideFails = {}, {}, glideFails + 1
+        if glideFails <= 3 then print("[BWO][ERR] glide: " .. tostring(err)) end
+    end
+end)
+
+-- The game never moves somebody else's person while they hold a pose, unless they are more than 3 tiles
+-- off: they would sit next to the chair. So once the true place stands still, they glide there.
+local steady, settledAt, settleFails = {}, 0, false
+local function number(v) return tonumber(tostring(v)) end
+local function settle()
+    local seen = {}
+    for id in pairs(BanditZombie.CacheLightB) do
+        local zombie = BanditZombie.Cache[id]
+        if zombie and zombie:isRemoteZombie() and zombie:isAlive() and zombie:isBumped() and not zombie:isOnFloor() then
+            local info, old = getZombieInfo(zombie), steady[id]
+            local x, y = number(info.RealX), number(info.RealY)
+            if x and y then
+                seen[id] = {x = x, y = y}
+                if old and math.abs(old.x - x) < 0.05 and math.abs(old.y - y) < 0.05 and not E.Near(zombie, x, y) then E.Glide(zombie, x, y) end
+            end
+        end
+    end
+    steady = seen
+end
+if isClient() then
+    Events.OnTick.Add(function()
+        local now = getTimestampMs()
+        if settleFails or now - settledAt < 400 then return end
+        settledAt = now
+        local ok, err = pcall(settle)
+        if not ok then settleFails = true; print("[BWO][ERR] settle: " .. tostring(err)) end
+    end)
+end
+
 -- the actions ask for a pose, again and again while they last; the item in the hand stays with it
 function E.Pose(zombie, anim, task)
     if not anim or anim == "" then return end
@@ -63,6 +130,7 @@ function E.Pose(zombie, anim, task)
     if run and (run.poseAt or 0) > now then return end          -- not more than twice a second: each one is sent to everybody
     if run then run.poseAt = now + 500 end
     local ok = E.Play(zombie, anim, math.max(BWOAnimOnce[anim] and 1500 or 5000, ((task and task.time or 0) + 60) * TICK), shown.item, shown.left)
+    if ok then loose[zombie] = nil end
     if run and ok then run.playing = true end
 end
 
@@ -126,7 +194,12 @@ local function finish(zombie, id, complete)
         local ok, err = pcall(action.onComplete, zombie, run.task)
         if not ok then problem(run.task.action .. " end", err) end
     else letGo(zombie, run.task) end
-    if run.playing then ProjectALife.Animations.clear(zombie) end
+    if not complete then glides[zombie] = nil end
+    if run.playing then
+        -- the next task mostly starts at once with another pose; without this they stand up in between
+        if complete then loose[zombie] = {id = ProjectALife.Animations.current[zombie], at = getTimestampMs() + 700}
+        else ProjectALife.Animations.clear(zombie) end
+    end
     local tasks = run.brain.tasks
     if tasks and tasks[1] == run.task then table.remove(tasks, 1) end
 end
@@ -284,7 +357,9 @@ function E.Evaluate(actor, zombie, context)
         if dist > 0.4 and dist < 1.4 and math.floor(zombie:getZ()) == walk.z then
             local square = getCell():getGridSquare(walk.x, walk.y, walk.z)
             if square and square:isFree(false) and zombie:getSquare() and not zombie:getSquare():isBlockedTo(square) then
-                zombie:setX(walk.x + 0.5); zombie:setY(walk.y + 0.5)
+                E.Glide(zombie, walk.x + 0.5, walk.y + 0.5)
+                brain.stuck = 0
+                return wait(actor, context, "bwo_wait", 400)
             end
         end
         if dist > 3 then brain.stuck = (brain.stuck or 0) + 1 else brain.stuck = 0 end
@@ -314,6 +389,8 @@ function E.Evaluate(actor, zombie, context)
             end
         end
     end
+    glides[zombie] = nil
+    dropPose(zombie)
     local state, why = context.startMovement(actor, zombie, goal, "bwo_walk",
         {pace = PACE[task.walkType] or "walk", tolerance = 0.6, timeoutMs = 45000, homeOk = true})
     if state then E.stats.moves = E.stats.moves + 1; return state end
