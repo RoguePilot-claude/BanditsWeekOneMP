@@ -179,6 +179,7 @@ function BWOLayer.Part(part, from)
         local name = from:getUsername()
         if brain.masterName and brain.masterName ~= name then return end
         if part.masterName and part.masterName ~= name then return end
+        if part.masterName and not brain.masterName and (brain.hostile or brain.hostileP) then return end
     end
     local follow = part.masterName ~= nil
     for k, v in pairs(part) do
@@ -202,7 +203,7 @@ function BWOLayer.DoWorld(what, a)
 end
 
 Events.OnClientCommand.Add(function(module, command, player, args)
-    if module == "Commands" and command == "CloseDoor" and type(args) == "table" and args.x then
+    if module == "Commands" and command == "CloseDoor" and type(args) == "table" and tonumber(args.x) and tonumber(args.y) then
         local square = BanditUtils.DistTo(player:getX(), player:getY(), args.x, args.y) < 120 and getCell():getGridSquare(args.x, args.y, args.z or 0)
         local objects = square and square:getObjects()
         for i = 0, objects and objects:size() - 1 or -1 do

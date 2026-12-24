@@ -60,7 +60,7 @@ BWOBuddy.Update = function(force)
         if since and since >= BWOBuddy.DOWN then
             local shell, crowd = ProjectALife.Companions.shellOf("bwo:" .. id), 0
             if shell then
-                for _, z in pairs(BanditZombie.CacheLightZ) do if BanditUtils.DistTo(z.x, z.y, shell:getX(), shell:getY()) < NEAR then crowd = crowd + 1 end end
+                for _, z in pairs(BanditZombie.CacheLightZ) do if math.abs(z.z - shell:getZ()) < 1 and BanditUtils.DistTo(z.x, z.y, shell:getX(), shell:getY()) < NEAR then crowd = crowd + 1 end end
             end
             if crowd < CROWD or since >= BWOBuddy.LONGEST then
                 b.down = false; sync(b); BWOFollowers.Settle(id); tell(b.masterName, (b.fullname or "Your companion") .. " is back up")
@@ -92,11 +92,14 @@ end
 if isServer() then
     Events.OnClientCommand.Add(function(module, command, player, args)
         if module ~= "BWOBuddy" or type(args) ~= "table" then return end
+        args.id = tonumber(args.id)
+        if not args.id then return end
         if command == "Set" then BWOBuddy.Set(player:getUsername(), args.id)
         elseif command == "Unset" then BWOBuddy.Unset(player:getUsername())
         elseif command == "Down" then
-            local b = brainOf(args.id)
-            if b and BanditUtils.DistTo(player:getX(), player:getY(), (BanditZombie.CacheLight[args.id] or {x = 0}).x, (BanditZombie.CacheLight[args.id] or {y = 0}).y) < 100 then BWOBuddy.Down(args.id) end
+            -- it comes from the game that moves them, which can be a friend's
+            local shell = brainOf(args.id) and ProjectALife.Companions.shellOf("bwo:" .. args.id)
+            if shell and BanditUtils.DistTo(player:getX(), player:getY(), shell:getX(), shell:getY()) < 100 then BWOBuddy.Down(args.id) end
         elseif command == "Treat" then BWOBuddy.Treat(player, args.id) end
     end)
     Events.OnTick.Add(function() BWOBuddy.Update() end)

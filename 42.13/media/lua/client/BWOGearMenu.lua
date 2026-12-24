@@ -97,11 +97,12 @@ end
 Events.OnServerCommand.Add(onServerCommand)
 
 -- followers this game moves: tell the server how many rounds are left
-local told, lastTold = {}, 0
+local told, lastTold, lastAll = {}, 0, 0
 Events.OnTick.Add(function()
     local now = getTimestampMs()
     if now - lastTold < 4000 or not isClient() then return end
     lastTold = now
+    if now - lastAll > 30000 then lastAll, told = now, {} end       -- the server may have ignored one
     for id, one in pairs(BanditZombie.CacheLightB) do
         local body = one.brain and one.brain.masterName and BanditZombie.Cache[id]
         if body and BanditUtils.IsController(body) then

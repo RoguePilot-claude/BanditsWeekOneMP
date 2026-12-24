@@ -168,7 +168,8 @@ end
 
 -- the game that moves the follower knows how many rounds were fired; it can only lower our count
 function BWOGear.Rounds(args)
-    local shell = args.id and ProjectALife.Companions.shellOf("bwo:" .. tostring(args.id))
+    args.id = tonumber(args.id)
+    local shell = args.id and ProjectALife.Companions.shellOf("bwo:" .. args.id)
     if not shell or getTimestamp() - (BWOGear.gaveAt[args.id] or 0) < 8 then return end
     local data = shell:getModData()
     for name, key in pairs({primary = "ProjectALifePrimaryAmmoUnits", secondary = "ProjectALifeSecondaryAmmoUnits"}) do
@@ -178,6 +179,7 @@ function BWOGear.Rounds(args)
 end
 
 function BWOGear.Command(command, player, args)
+    args.id = tonumber(args.id)
     local brain = args.id and GetBanditClusterData(args.id)[args.id]
     if not brain or brain.masterName ~= player:getUsername() then return end
     local shell = ProjectALife.Companions.shellOf("bwo:" .. args.id)
