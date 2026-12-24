@@ -121,7 +121,8 @@ end
 
 BWOServices.Where = function(player)
     local list, out = mine(player), {}
-    for i = 1, math.min(#list, 8) do
+    -- the closest few, so that the markers of events still have room
+    for i = 1, math.min(#list, 5) do
         local p = list[i]
         table.insert(out, {id = p.id, x = p.x, y = p.y, name = p.brain.fullname, wait = p.brain.program.name == "StayPut"})
     end
@@ -130,7 +131,8 @@ end
 
 if isServer() then
     Events.OnClientCommand.Add(function(module, command, player, args)
-        if module ~= "BWOServices" or type(args) ~= "table" or player:isDead() then return end
+        if module ~= "BWOServices" or player:isDead() then return end
+        if type(args) ~= "table" then args = {} end       -- the game sends an empty table as nothing at all
         if command == "Phone" then BWOServices.Phone(player, args)
         elseif command == "Guard" then BWOServices.Guard(player, args)
         elseif command == "Withdraw" then BWOServices.Withdraw(player, args)
