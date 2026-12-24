@@ -1,4 +1,5 @@
 require "BWOFollowers"
+require "BWOGunParts"
 
 -- Followers wear and use what their leader gives them, and give back what they are asked for.
 BWOGear = BWOGear or {}
@@ -117,6 +118,7 @@ local function giveBack(player, brain, slot, key)
         local loaded = math.max(0, math.floor(gun.bulletsLeft or 0))
         if gun.type == "mag" and loaded > 0 then item:setContainsClip(true) end
         item:setCurrentAmmoCount(loaded)
+        BWOGunParts.Fit(item, gun.parts)
         if worn[itemType] then item:setCondition(worn[itemType], false) end
         add(player, item)
         local rounds = roundsOf(gun)
@@ -146,6 +148,7 @@ local function give(player, brain, item)
             gun.bulletsLeft = loaded
             gun.clipIn = gun.type == "mag" and loaded > 0 or gun.clipIn
             if gun.type == "mag" then gun.magCount = 0 else gun.ammoCount = 0 end
+            gun.parts = BWOGunParts.Read(item)
             new = function() brain.weapons[slot] = gun end
         else
             slot = "melee"
