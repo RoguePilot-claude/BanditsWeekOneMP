@@ -184,11 +184,11 @@ BanditPrograms.FollowRoad = function(bandit, walkType)
                     local spriteName = sprite:getName()
                     if spriteName then
                         
-                        if spriteName:embodies("tilesandstone") then
+                        if string.find(spriteName, "tilesandstone", 1, true) then
                             -- best quality pedestrian pavements
                             quality = 1
                             break
-                        elseif spriteName:embodies("street") then
+                        elseif string.find(spriteName, "street", 1, true) then
                             local spriteProps = sprite:getProperties()
                             if spriteProps:has(IsoFlagType.attachedFloor) then
                                 local material = spriteProps:get("FootstepMaterial")
@@ -216,7 +216,7 @@ BanditPrograms.FollowRoad = function(bandit, walkType)
     local tasks = {}
 
     local player = getSpecificPlayer(0)
-    if not player then return end
+    if not player then return {} end
 
     local cell = bandit:getCell()
     local bx = bandit:getX()

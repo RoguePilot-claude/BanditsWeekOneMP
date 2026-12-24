@@ -73,4 +73,3 @@ local function thinking()
 end
 
 Events.OnPreUIDraw.Add(thinking)
-Events.OnBanditDoorToggled.Add(closeDoor)

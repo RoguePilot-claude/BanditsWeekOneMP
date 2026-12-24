@@ -1,3 +1,4 @@
+require "BWOActions"
 BWOItemTransfer = BWOItemTransfer or {}
 
 -- the server changes the inventory, see BWOMoney
@@ -218,9 +219,9 @@ BWOItemTransfer.GetPrice = function(item)
         multiplier = 15
     elseif item:isItemType(ItemType.RADIO) then
         multiplier = 35
-        if item:getName():embodies("Premium") then
+        if string.find(item:getName(), "Premium", 1, true) then
             multiplier = 56
-        elseif item:getName():embodies("Antique") then
+        elseif string.find(item:getName(), "Antique", 1, true) then
             multiplier = 4
         end
 
@@ -276,5 +277,5 @@ local onTransferItem = function(data, item)
     end
 end
 
-Events.OnTransferItem.Remove(onTransferItem)
-Events.OnTransferItem.Add(onTransferItem)
+BWOActions.OnMoved(onTransferItem)
+

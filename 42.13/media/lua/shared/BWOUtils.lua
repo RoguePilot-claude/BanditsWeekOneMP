@@ -695,11 +695,11 @@ BWOUtils.GenerateSpawnPoints = function(px, py, pz, d, count)
     end
 
     if #validSpawnPoints >= 1 then
-        local p = 1 + ZombRand(#validSpawnPoints)
-        local spawnPoint = validSpawnPoints[p]
-        local ret = {}
+        -- everybody gets a place of their own, as long as there are enough
+        local ret, left = {}, {}
         for i=1, count do
-            table.insert(ret, spawnPoint)
+            if #left == 0 then for _, sp in ipairs(validSpawnPoints) do table.insert(left, sp) end end
+            table.insert(ret, table.remove(left, 1 + ZombRand(#left)))
         end
         return ret
     end
@@ -905,7 +905,7 @@ BWOUtils.ClearSpace = function(x, y, z, w, h)
                                     table.insert(destroyList, object)
                                 end
 
-                                if isSolidFloor and spriteName:embodies("natural") then
+                                if isSolidFloor and spriteName and string.find(spriteName, "natural", 1, true) then
                                     object:clearAttachedAnimSprite()
                                 end
                             end
@@ -1111,7 +1111,7 @@ BWOUtils.FindVehicleSpawnPoint = function(px, py, dmin, dmax)
         if xlen >= 6 and ylen >= 6 then
             res.valid = true
             res.x = (xmin + xmax) / 2
-            res.y = (ymax + ymax) / 2
+            res.y = (ymin + ymax) / 2
         end
 
         return res
@@ -1147,7 +1147,9 @@ BWOUtils.FindVehicleSpawnPoint = function(px, py, dmin, dmax)
 end
 
 BWOUtils.VehiclesAlarm = function(px, py, min, max)
-    for _, vehicle in ipairs(getCell():getVehicles():toArray()) do
+    local vehicles = getCell():getVehicles()
+    for i = 0, vehicles:size() - 1 do
+        local vehicle = vehicles:get(i)
         if vehicle and not vehicle:getDriver() and vehicle:hasAlarm() then
             local vx, vy = vehicle:getX(), vehicle:getY()
             local dist = BanditUtils.DistTo(px, py, vx, vy)
@@ -1186,8 +1188,9 @@ function BanditUtils.GetClosestCivilian(bandit)
             local distSq = ((bx - zombie.x) * (bx - zombie.x)) + ((by - zombie.y) * (by - zombie.y))
             if zombie.z == bz and distSq < 9 and distSq < distBest then
                 local bandit2 = BanditZombie.GetInstanceById(id)
-                if bandit:CanSee(bandit2) then
+                if bandit2 and bandit:CanSee(bandit2) then
                     result = bandit2
+                    distBest = distSq
                 end
             end
         end
@@ -1269,6 +1272,7 @@ BWOUtils.GetSurfaceOffset = function(x, y, z)
 
     local cell = getCell()
     local square = cell:getGridSquare(x, y, z)
+    if not square then return 0 end
     local tileObjects = square:getLuaTileObjectList()
     local squareSurfaceOffset = 0
 

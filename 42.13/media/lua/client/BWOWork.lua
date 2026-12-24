@@ -1,3 +1,4 @@
+require "BWOActions"
 require "BWOWeek"
 require "BWOItemTransfer"
 require "BWOWitness"
@@ -142,6 +143,6 @@ end
 
 Events.OnGameStart.Add(install)
 Events.EveryOneMinute.Add(onMinute)
-Events.OnTimedActionPerform.Add(onAction)
-Events.OnTransferItem.Add(onTransfer)
+BWOActions.OnDone(onAction)
+BWOActions.OnMoved(onTransfer)
 Events.OnServerCommand.Add(onServerCommand)
