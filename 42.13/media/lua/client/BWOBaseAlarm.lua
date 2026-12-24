@@ -30,7 +30,7 @@ local function onTick()
             silence(i)
             if getCell():getGridSquare(p[1], p[2], p[3]) then
                 local emitter = getWorld():getFreeEmitter(p[1], p[2], p[3])
-                emitter:playSound("ZSBuildingBaseAlert")
+                BWOLayer.SoundHere(emitter, "ZSBuildingBaseAlert")
                 playing[i] = {emitter = emitter, start = now}
                 getCell():addLamppost(IsoLightSource.new(p[1], p[2], p[3], 1, 0, 0, 12, 10))
             end
@@ -41,7 +41,7 @@ end
 BWOClientEvents.NukesStopped = function(params)
     local player = getSpecificPlayer(0)
     if not player then return end
-    player:playSound("ZSCompSuccess")
+    BWOLayer.SoundOn(player, "ZSCompSuccess")
     player:addLineChatElement(tostring(params.name or "Somebody") .. " has disabled the launch sequence. The bombs will not fall.", 0.4, 1, 0.4)
 end
 

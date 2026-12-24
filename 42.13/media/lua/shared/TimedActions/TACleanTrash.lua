@@ -57,7 +57,7 @@ end
 function TACleanTrash:perform()
     self.character:stopOrTriggerSound(self.sound)
 
-    if self.hadTrash then
+    if self.hadTrash and (BWOGMD.Get().general.wa or 0) <= BWOWork.LAST_HOUR then
         BWOItemTransfer.Earn(self.character, 1)
     end
     -- needed to remove from queue / start next.

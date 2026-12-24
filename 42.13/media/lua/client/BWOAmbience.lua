@@ -34,7 +34,7 @@ local function places(player)
             elseif not playing[key] or getTimestampMs() - playing[key].since > place.length then
                 stop(key)
                 local emitter = getWorld():getFreeEmitter(at[1], at[2], 0)
-                emitter:playSound(place.sound)
+                BWOLayer.SoundHere(emitter, place.sound)
                 emitter:setVolumeAll(0.2)
                 playing[key] = {emitter = emitter, since = getTimestampMs()}
             end

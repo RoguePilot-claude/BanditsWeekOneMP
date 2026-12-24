@@ -127,7 +127,7 @@ local function onTick()
             end
 
             if not megaphone.emitter:isPlaying(effect.sound) then
-                megaphone.emitter:playSound(effect.sound)
+                BWOLayer.SoundHere(megaphone.emitter, effect.sound)
             end
             megaphone.emitter:setVolumeAll(volume)
         end
@@ -147,7 +147,7 @@ local function onTick()
                 if effect.emitter then
                     effect.emitter:setPos(effect.x, effect.y, effect.z)
                     if not effect.emitter:isPlaying(effect.sound) then
-                        local sid = effect.emitter:playSound(effect.sound)
+                        local sid = BWOLayer.SoundHere(effect.emitter, effect.sound)
                         effect.sid = sid
                         -- print (effect.sound .. " x: " .. effect.x .. " y: " .. effect.y .. " z: " .. effect.z)
                     end

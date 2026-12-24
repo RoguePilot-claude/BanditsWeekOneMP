@@ -82,7 +82,7 @@ BanditPrograms.Boombox = function(bandit)
                 local subTasks = BanditPrograms.GoAndDo(bandit, boombox, task, 1.7, true, false)
                 if #subTasks > 0 then return subTasks end
             else
-                jukebox.on = true
+                BWOJukebox.TurnOn(boombox.x, boombox.y, boombox.z)
             end
         end
     end

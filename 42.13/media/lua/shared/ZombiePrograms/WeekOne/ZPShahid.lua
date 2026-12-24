@@ -38,7 +38,7 @@ ZombiePrograms.Shahid.Main = function(bandit)
         local dist = BanditUtils.DistTo(bandit:getX(), bandit:getY(), x, y)
         if dist > 4 then
             if dist < 6 then Bandit.Say(bandit, "DRAGDOWN") end
-            bandit:addLineChatElement("I will not become one of them!", 1, 0, 0)
+            Bandit.Line(bandit, "I will not become one of them!", 1, 0, 0)
             table.insert(tasks, BanditUtils.GetMoveTask(endurance, x, y, 0, walkType, 12, false))
             return {status=true, next="Main", tasks=tasks}
         else

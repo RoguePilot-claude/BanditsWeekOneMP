@@ -52,7 +52,7 @@ BWOIntrusion.Check = function(bandit, brain)
     if not s or back or now > s.at + BWOIntrusion.pause then
         seen[key] = {at = now, quiet = 0, last = now}
         Bandit.Say(bandit, "DEFENDER_SPOTTED")
-        bandit:addLineChatElement(BanditUtils.Choice({"What are you doing in here? Get out!", "Hey! You can't be in here!", "Who are you? Leave, now!"}), 1, 0.8, 0.2)
+        Bandit.Line(bandit, BanditUtils.Choice({"What are you doing in here? Get out!", "Hey! You can't be in here!", "Who are you? Leave, now!"}), 1, 0.8, 0.2)
     elseif now > s.at + BWOIntrusion.warning then
         s.quiet = now + BWOIntrusion.pause
         s.at = now
@@ -60,7 +60,7 @@ BWOIntrusion.Check = function(bandit, brain)
             BWOWitness.Change(bandit, brain, "Active", true, player)
             return {}
         end
-        bandit:addLineChatElement(BanditUtils.Choice({"Please, just take what you want!", "I'm calling the police!", "Please don't hurt us..."}), 1, 0.8, 0.2)
+        Bandit.Line(bandit, BanditUtils.Choice({"Please, just take what you want!", "I'm calling the police!", "Please don't hurt us..."}), 1, 0.8, 0.2)
         return nil
     end
     return {{action = "FaceLocation", anim = "Talk1", x = player:getX(), y = player:getY(), z = player:getZ(), time = 100}}

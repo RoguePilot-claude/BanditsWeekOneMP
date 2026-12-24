@@ -50,6 +50,7 @@ BWOJukebox.TurnOn = function (x, y, z)
     local id = tostring(x) .. "." .. tostring(y) .. "." .. tostring(z)
     if jukeboxes[id] then
         jukeboxes[id].on = true
+        sendClientCommand(getPlayer(), "BWOJukebox", "Set", {x = x, y = y, z = z, on = true})
     end
 end
 
@@ -58,18 +59,27 @@ BWOJukebox.TurnOff = function (x, y, z)
     local id = tostring(x) .. "." .. tostring(y) .. "." .. tostring(z)
     if jukeboxes[id] then
         jukeboxes[id].on = false
+        sendClientCommand(getPlayer(), "BWOJukebox", "Set", {x = x, y = y, z = z, on = false})
     end
 end
 
 local function everyOneMinute()
     local jukeboxes = BWOJukebox.jukeboxes
     local playlist = BWOJukebox.playlist
+    -- what the other players switched, also before we joined
+    local general = BWOGMD.Get().general
+    local shared = general and general.jukeboxes or {}
+    for id, at in pairs(shared) do
+        if not jukeboxes[id] then BWOJukebox.Add(at.x, at.y, at.z) end
+    end
+    for id, jukebox in pairs(jukeboxes) do jukebox.on = shared[id] ~= nil end
     for id, jukebox in pairs(jukeboxes) do
         -- ensure it exists
         local square = getCell():getGridSquare(jukebox.x, jukebox.y, jukebox.z)
         if square then
             local isoJukebox = BanditUtils.GetIsoObject(jukebox.x, jukebox.y, jukebox.z, "Boombox") or BanditUtils.GetIsoObject(jukebox.x, jukebox.y, jukebox.z, "Jukebox")
             if not isoJukebox then
+                if jukebox.on then BWOJukebox.TurnOff(jukebox.x, jukebox.y, jukebox.z) end
                 BWOSound.RemoveFromObject({x = jukebox.x, y = jukebox.y, z = jukebox.z, sound = jukebox.sound})
                 BWOJukebox.Remove(jukebox.x, jukebox.y, jukebox.z)
                 return

@@ -12,7 +12,7 @@ BWOMusic.Play = function(sound)
     if not player or wanted() == 0 then return end
     if current then current.emitter:stopSound(current.id) end
     local emitter = player:getEmitter()
-    local id = emitter:playSound(sound, true)
+    local id = BWOLayer.SoundOn(player, sound)
     if not id or id == 0 then return end
     emitter:setVolume(id, 0)
     current = {emitter = emitter, id = id, level = 0}

@@ -19,7 +19,7 @@ BWOClientEvents.Nuke = function(params)
     BWOTex.speed = 0.018
     BWOTex.mode = "full"
     BWOTex.alpha = 3
-    player:playSound("DOKaboom")
+    BWOLayer.SoundOn(player, "DOKaboom")
     if player:getZ() >= 0 and not player:isGodMod() then player:SetOnFire() end
 end
 
@@ -30,10 +30,10 @@ BWOClientEvents.NukeDist = function(params)
     BWOTex.speed = 0.05
     BWOTex.mode = "full"
     BWOTex.alpha = 1.1
-    player:playSound("BWOKaboomDist")
+    BWOLayer.SoundOn(player, "BWOKaboomDist")
     for id, _ in pairs(BanditZombie.CacheLightB) do
         local bandit = BanditZombie.GetInstanceById(id)
-        if bandit then Bandit.Say(bandit, "STREETCHATFINAL") end
+        if bandit and BanditUtils.IsController(bandit) then Bandit.Say(bandit, "STREETCHATFINAL") end
     end
 end
 

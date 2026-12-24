@@ -112,8 +112,10 @@ end
 
 local function onClientCommand(module, command, player, args)
     if module ~= "BWOTalk" or command ~= "Say" or type(args) ~= "table" or type(args.text) ~= "string" then return end
+    -- the game that sends this can belong to somebody further away than the ones who should hear it
+    local body = BanditZombie.Cache[args.id] or player
     for _, p in ipairs(BWOUtils.GetAllPlayers()) do
-        if p ~= player and BanditUtils.DistTo(player:getX(), player:getY(), p:getX(), p:getY()) < 25 then
+        if p ~= player and BanditUtils.DistTo(body:getX(), body:getY(), p:getX(), p:getY()) < 25 then
             sendServerCommand(p, "BWOTalk", "Say", {id = args.id, text = args.text:sub(1, 160),
                 anim = type(args.anim) == "string" and args.anim or nil, x = player:getX(), y = player:getY(), z = player:getZ()})
         end

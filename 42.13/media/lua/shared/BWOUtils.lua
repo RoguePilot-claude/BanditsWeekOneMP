@@ -869,7 +869,7 @@ BWOUtils.Explode = function(x, y, z)
 
         local sound = getSound()
         local emitter = getWorld():getFreeEmitter(x, y, 0)
-        emitter:playSound(sound)
+        BWOLayer.SoundHere(emitter, sound)
         emitter:setVolumeAll(0.9)
 
         addSound(player, math.floor(x), math.floor(y), 0, 100, 100)

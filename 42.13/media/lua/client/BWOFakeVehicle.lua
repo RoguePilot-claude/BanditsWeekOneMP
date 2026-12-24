@@ -32,14 +32,14 @@ end
 local function playSoundVehicle(vehicle, soundName)
     vehicle.emitter:setPos(vehicle.x, vehicle.y, vehicle.z)
     if not vehicle.emitter:isPlaying(soundName) then
-        vehicle.emitter:playSound(soundName)
+        BWOLayer.SoundHere(vehicle.emitter, soundName)
     end
 end
 
 local function playSoundVehicle2(vehicle, soundName)
     vehicle.emitter2:setPos(vehicle.x, vehicle.y, vehicle.z)
     if not vehicle.emitter2:isPlaying(soundName) then
-        vehicle.emitter2:playSound(soundName)
+        BWOLayer.SoundHere(vehicle.emitter2, soundName)
     end
 end
 
@@ -219,7 +219,7 @@ local function hitPeople(vehicle, player)
             local chr = BanditZombie.GetInstanceById(id)
             -- one client owns each NPC; only that one does the damage
             vehicle.hits = vehicle.hits or {}
-            if chr and (vehicle.hits[id] or 0) < getTimestampMs() and chr:isAlive() and BanditUtils.IsController(chr) and chr:getActionStateName() ~= "hitreaction" then
+            if chr and not chr:getVehicle() and (vehicle.hits[id] or 0) < getTimestampMs() and chr:isAlive() and BanditUtils.IsController(chr) and chr:getActionStateName() ~= "hitreaction" then
                 vehicle.hits[id] = getTimestampMs() + 1500
                 if vehicle.speed > 6 then
                     chr:Hit(BanditCompatibility.InstanceItem("Base.AssaultRifle"), getCell():getFakeZombieForHit(), floor(vehicle.speed * 0.1), false, 1, false)
@@ -258,7 +258,7 @@ local function onTick()
 
     for n, vehicle in ipairs(BWOFakeVehicle.tab) do
         -- stop for this player at once, without waiting for the server
-        local blocked = vehicle.blocked or (not player:getVehicle() and BWOTraffic.InFront(vehicle, px, py, 0.4, 6))
+        local blocked = vehicle.blocked or BWOTraffic.InFront(vehicle, px, py, player:getVehicle() and 1.2 or 0.4, 6)
         if blocked then
             if vehicle.speed > 3 then playSoundVehicle(vehicle, "VehicleHandBrake") end
             playSoundVehicle2(vehicle, "BWOCarHorn")

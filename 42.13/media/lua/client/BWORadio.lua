@@ -101,7 +101,7 @@ local function onTick()
                 if timeMultiplier > 1 then
                     if not v.wemitter:isPlaying("FastForward") then
                         v.wemitter:stopAll()
-                        v.wemitter:playSound("FastForward")
+                        BWOLayer.SoundHere(v.wemitter, "FastForward")
                     end
                 else
                     if v.wemitter:isPlaying("FastForward") then
@@ -109,7 +109,7 @@ local function onTick()
                     end
                     if not v.wemitter:isPlaying(v.sound) then
                         v.wemitter:stopAll()
-                        v.wemitter:playSound(v.sound)
+                        BWOLayer.SoundHere(v.wemitter, v.sound)
                         getWorld():takeOwnershipOfEmitter(v.wemitter)
                     end
                 end

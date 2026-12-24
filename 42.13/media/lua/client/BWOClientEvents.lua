@@ -138,7 +138,7 @@ BWOClientEvents.PlayerSound = function(params)
     local emitter = player:getEmitter()
     if emitter then
         local volumeSystem = getSoundManager():getSoundVolume()
-        local id = emitter:playSound(sound, true)
+        local id = BWOLayer.SoundOn(player, sound)
         emitter:setVolume(id, volume * volumeSystem)
     end
 end
@@ -224,7 +224,7 @@ BWOClientEvents.WorldSound = function(params)
     local emitter = getWorld():getFreeEmitter(cx, cy, cz)
     if emitter then
         local volumeSystem = getSoundManager():getSoundVolume()
-        local id = emitter:playSound(sound, true)
+        local id = BWOLayer.SoundHere(emitter, sound)
         
         emitter:setVolume(id, volume * volumeSystem)
     end
@@ -275,7 +275,7 @@ BWOClientEvents.StartDay = function(params)
 
     local player = getSpecificPlayer(0)
     if player then
-        player:playSound("ZSDayStart")
+        BWOLayer.SoundOn(player, "ZSDayStart")
     end
 
     BWOTex.tex = getTexture("media/textures/day_" .. day .. ".png")

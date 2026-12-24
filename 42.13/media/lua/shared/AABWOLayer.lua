@@ -317,6 +317,15 @@ function Bandit.ForceSyncPart(z, part)
     elseif BWOLayer.Part then BWOLayer.Part(part) end
 end
 function Bandit.SayLocation() end
+-- playSound() of the game also plays it for every other player near. What every game starts by itself goes through these.
+function BWOLayer.SoundHere(emitter, sound) return emitter:playSoundImpl(sound, false, nil) end
+function BWOLayer.SoundOn(character, sound) return character:getEmitter():playSoundImpl(sound, nil) end
+-- words above somebody's head, for everybody near
+function Bandit.Line(z, text, r, g, b)
+    z:addLineChatElement(text, r, g, b)
+    local brain = BanditBrain.Get(z)
+    if isClient() and brain then sendClientCommand(getPlayer(), "BWOTalk", "Say", {id = brain.id, text = text}) end
+end
 -- a line of speech is a sound file; only the ones that come with this mod exist here
 function Bandit.Say(z, phrase, force)
     local tab, b = Bandit.SoundTab[phrase], BanditBrain.Get(z)

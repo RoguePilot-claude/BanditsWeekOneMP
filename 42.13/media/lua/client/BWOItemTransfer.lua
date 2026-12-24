@@ -269,7 +269,7 @@ local onTransferItem = function(data, moved)
 
     local area = BWOAreas.Find(square)
     if area then
-        isShopping = BWOAreas.IsShopping(area)
+        isShopping = BWOAreas.IsShopping(area) and (BWOGMD.Get().general.wa or 0) < BWOWeek.OUTBREAK
     end
 
     if instanceof(destContainerParent, "IsoPlayer") or instanceof(containerCharacter, "IsoPlayer") then 

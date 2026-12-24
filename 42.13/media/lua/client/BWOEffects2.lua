@@ -140,7 +140,7 @@ BWOEffects2.Process = function()
                                     sound = "ZSCoughM" .. (1 + ZombRand(4))
                                 end
                                 if not character:getEmitter():isPlaying(sound) then
-                                    character:getEmitter():playSound(sound)
+                                    BWOLayer.SoundOn(character, sound)
                                 end
                             end
                         end

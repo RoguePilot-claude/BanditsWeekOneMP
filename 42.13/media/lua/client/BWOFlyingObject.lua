@@ -68,7 +68,7 @@ BWOFlyingObject.Process = function()
             if effect.soundMode and effect.sound then
                 if effect.soundMode == "exact" then
                     local emitter = getWorld():getFreeEmitter(effect.x, effect.y, effect.z)
-                    local sid = emitter:playSound(effect.sound)
+                    local sid = BWOLayer.SoundHere(emitter, effect.sound)
                     local sdiff = effect.speed / BWOFlyingObject.dopplerCoeff
                     local pitch = 1 + sdiff
                     emitter:setPitch(sid, pitch)
@@ -99,11 +99,11 @@ BWOFlyingObject.Process = function()
                     end
 
                     local emitter1 = getWorld():getFreeEmitter(sx1, sy1, effect.z)
-                    local sid1 = emitter1:playSound(effect.sound .. "_L")
+                    local sid1 = BWOLayer.SoundHere(emitter1, effect.sound .. "_L")
                     emitter1:setVolume(sid1, volumeSystem)
 
                     local emitter2 = getWorld():getFreeEmitter(sx2, sy2, effect.z)
-                    local sid2 = emitter2:playSound(effect.sound .. "_R")
+                    local sid2 = BWOLayer.SoundHere(emitter2, effect.sound .. "_R")
                     emitter2:setVolume(sid2, volumeSystem)
 
                 end
