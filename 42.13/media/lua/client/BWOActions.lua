@@ -27,4 +27,12 @@ if not BWOActions.installed then
         move(self, item)
         tell(BWOActions.moved, self, item)
     end
+    -- in multiplayer the server moves the item; the game then plays this sound for every item that arrived
+    local sound = ISInventoryTransferAction.playTransferCompleteSound
+    function ISInventoryTransferAction:playTransferCompleteSound(item)
+        sound(self, item)
+        if isClient() and item and self.destContainer then
+            tell(BWOActions.moved, self, self.destContainer:getItemWithID(item:getID()) or item)
+        end
+    end
 end

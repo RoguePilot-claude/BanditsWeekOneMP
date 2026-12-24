@@ -101,7 +101,7 @@ S.Clan = function(player, args)
     if not BWOLayer.ready then return end
     local options = BWOLayer.ClanPeople(args.cid)
     if not options then print("[BWO][WARN] nobody in group " .. tostring(args.cid)); return end
-    local touched, last = {}, nil
+    local touched, last, angry = {}, nil, {}
     for i = 1, math.max(1, math.floor(args.size or 1)) do
         local n = BanditUtils.Choice(options)
         local g, id = BWOPeopleData.people[n].general, newId()
@@ -117,7 +117,11 @@ S.Clan = function(player, args)
             GetBanditClusterData(id)[id] = brain
             BWOLayer.known[id] = true
             touched[GetBanditCluster(id)] = true; last = id
+            if args.angryName then table.insert(angry, id) end
         end
+    end
+    for _, id in ipairs(angry) do
+        for _, p in ipairs(BWOUtils.GetAllPlayers()) do if p:getUsername() == args.angryName then BWOAnger.Set(id, p, 240) end end
     end
     for c in pairs(touched) do ModData.transmit("BWOPeople" .. c) end
     return last
@@ -179,11 +183,24 @@ function BWOLayer.Part(part, from)
         local name = from:getUsername()
         if brain.masterName and brain.masterName ~= name then return end
         if part.masterName and part.masterName ~= name then return end
-        if part.masterName and not brain.masterName and (brain.hostile or brain.hostileP) then return end
+        if part.masterName and not brain.masterName then
+            local zombie = BanditZombie.Cache[id]
+            if brain.hostile or brain.hostileP or not zombie or BanditUtils.DistTo(zombie:getX(), zombie:getY(), from:getX(), from:getY()) > 20 then return end
+        end
+        -- anger is always with one player: the one named here, or whoever sent this
+        if part.hostileP ~= nil then
+            local on, at = part.hostileP == true, from
+            for _, p in ipairs(BWOUtils.GetAllPlayers()) do
+                if part.at == p:getOnlineID() and BanditUtils.DistTo(p:getX(), p:getY(), from:getX(), from:getY()) < 120 then at = p end
+            end
+            part.hostileP = nil
+            if type(part.program) == "table" and ZombiePrograms[part.program.name] then brain.program = part.program end
+            if on then BWOAnger.Set(id, at) elseif BWOAnger.list[id] then BWOAnger.Calm(id) else part.hostileP = false end
+        end
     end
     local follow = part.masterName ~= nil
     for k, v in pairs(part) do
-        if ALLOWED[k] and (k ~= "program" or type(v) == "table" and ZombiePrograms[v.name]) then brain[k] = v; out[k] = v end
+        if (ALLOWED[k] or not from and k == "angryAt") and (k ~= "program" or type(v) == "table" and ZombiePrograms[v.name]) then brain[k] = v; out[k] = v end
     end
     sendServerCommand("BWOLayer", "Part", out)
     if follow and (brain.masterName or BWOFollowers.Entry(id)) then BWOFollowers.Changed(id, from) end
@@ -257,6 +274,6 @@ end)
 if Events.ProjectALife_NpcDied then
     Events.ProjectALife_NpcDied.Add(function(body, uid)
         local id = BWOLayer.IdOfUid(uid)
-        if id then BWOLayer.known[id] = nil; local c = GetBanditCluster(id); BanditClusters[c][id] = nil; ModData.transmit("BWOPeople" .. c) end
+        if id then BWOLayer.known[id] = nil; local c = GetBanditCluster(id); BWOAnger.gone[id] = {brain = BanditClusters[c][id], at = getTimestamp(), x = body and body:getX(), y = body and body:getY()}; BanditClusters[c][id] = nil; ModData.transmit("BWOPeople" .. c) end
     end)
 end

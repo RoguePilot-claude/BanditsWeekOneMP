@@ -1372,11 +1372,11 @@ BWORoomPrograms.gym = function(bandit, def)
     table.insert(tasks, task1)
     
     local anim2 = BanditUtils.Choice({"WipeBrow", "WipeHead"})
-    local task2 = {action="Time", anim=anim, time=100}
+    local task2 = {action="Time", anim=anim2, time=100}
     table.insert(tasks, task2)
 
     local anim3 = BanditUtils.Choice({"WipeBrow", "WipeHead"})
-    local task3 = {action="Time", anim=anim, time=100}
+    local task3 = {action="Time", anim=anim3, time=100}
     table.insert(tasks, task3)
 
     return tasks

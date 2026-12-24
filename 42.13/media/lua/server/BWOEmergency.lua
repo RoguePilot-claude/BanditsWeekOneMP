@@ -27,7 +27,7 @@ BWOEmergency.calls = {}      -- teams still on their way
 BWOEmergency.answered = {}   -- recent calls, for the cooldown
 BWOEmergency.vehicles = {}
 
-BWOEmergency.Call = function(kind, x, y, hostile)
+BWOEmergency.Call = function(kind, x, y, hostile, who)
     local service = BWOEmergency.services[kind]
     if not service or BWOWeek.Option("EmergencyServices", true) == false then return false end
     local general = BWOGMD.Get().general
@@ -43,7 +43,7 @@ BWOEmergency.Call = function(kind, x, y, hostile)
         end
     end
     table.insert(BWOEmergency.answered, {kind = kind, x = x, y = y, at = now})
-    table.insert(BWOEmergency.calls, {kind = kind, x = x, y = y, hostile = hostile == true, due = getTimestamp() + service.delay})
+    table.insert(BWOEmergency.calls, {kind = kind, x = x, y = y, hostile = hostile == true, who = who, due = getTimestamp() + service.delay})
     return true
 end
 
@@ -117,7 +117,7 @@ BWOEmergency.Arrive = function(call)
 
     local cid = BanditUtils.Choice(service.cids)
     BanditServer.Spawner.Clan(player, {cid = cid, size = service.size, program = service.program, occupation = service.occupation,
-        hostile = false, hostileP = call.hostile, x = x + 3, y = y + 3, z = 0})
+        hostile = false, hostileP = call.hostile and not call.who, angryName = call.hostile and call.who or nil, x = x + 3, y = y + 3, z = 0})
 
     for i = 1, #players do
         if BanditUtils.DistTo(x, y, players[i]:getX(), players[i]:getY()) < AREA then
@@ -163,7 +163,7 @@ local function onClientCommand(module, command, player, args)
     if command == "Crime" then
         local x, y = tonumber(args.x), tonumber(args.y)
         if not x or not y or BanditUtils.DistTo(x, y, player:getX(), player:getY()) > 60 then return end
-        if args.witnessed then BWOEmergency.Call(args.law and "SWAT" or "Police", x, y, true) end
+        if args.witnessed then BWOEmergency.Call(args.law and "SWAT" or "Police", x, y, true, player:getUsername()) end
         if not BWOEmergency.Call("Medics", x, y, false) and (BWOGMD.Get().general.wa or 0) >= BWOEmergency.services.Medics.untilHour then
             BWOEmergency.Call("Hazmats", x, y, false)
         end
@@ -171,6 +171,7 @@ local function onClientCommand(module, command, player, args)
         local cluster = args.id and GetBanditClusterData(args.id)
         local brain = cluster and cluster[args.id]
         if not brain or not brain.program or brain.program.name ~= "Fireman" then return end
+        if not tonumber(args.x) or not tonumber(args.y) or BanditUtils.DistTo(args.x, args.y, player:getX(), player:getY()) > 120 then return end
         for dx = -1, 1 do
             for dy = -1, 1 do
                 local square = getCell():getGridSquare(args.x + dx, args.y + dy, args.z)

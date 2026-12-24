@@ -57,7 +57,7 @@ BWOIntrusion.Check = function(bandit, brain)
         s.quiet = now + BWOIntrusion.pause
         s.at = now
         if math.abs(brain.id) % 3 == 0 and BWOWitness then
-            BWOWitness.Change(bandit, brain, "Active", true)
+            BWOWitness.Change(bandit, brain, "Active", true, player)
             return {}
         end
         bandit:addLineChatElement(BanditUtils.Choice({"Please, just take what you want!", "I'm calling the police!", "Please don't hurt us..."}), 1, 0.8, 0.2)

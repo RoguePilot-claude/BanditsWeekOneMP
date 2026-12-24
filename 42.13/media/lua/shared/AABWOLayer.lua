@@ -140,7 +140,10 @@ end
 function BanditUtils.GetMoveTask(_, x, y, z, walkType, dist, closeSlow)
     return {action = "Move", x = math.floor(x), y = math.floor(y), z = math.floor(z or 0), walkType = walkType or "Walk", dist = dist}
 end
-function BanditUtils.GetMoveTaskTarget(_, x, y, z, id, isPlayer, walkType, dist) return BanditUtils.GetMoveTask(0, x, y, z, walkType, dist) end
+function BanditUtils.GetMoveTaskTarget(_, x, y, z, id, isPlayer, walkType, dist)
+    if (dist or 0) < 3 then return {action = "Time", anim = "ShiftWeight", time = 50} end
+    return BanditUtils.GetMoveTask(0, x, y, z, walkType, dist)
+end
 
 -- players on this machine's list
 -- a Java list, as our older code expects it
@@ -204,8 +207,19 @@ function BanditUtils.GetClosestPlayerLocation(zombie)
     end
     return nearest(zombie, list)
 end
--- fighting is done by A-Life itself, before our programs are asked
-function BanditUtils.GetTarget() return {}, nil end
+-- fighting is done by A-Life itself, before our programs are asked; this is only for finding the
+-- player somebody is angry with
+function BanditUtils.GetTarget(zombie, config)
+    local brain = BanditBrain.Get(zombie)
+    if not brain or not brain.angryAt then return {}, nil end
+    for _, p in ipairs(BWOLayer.Players()) do
+        if p:getOnlineID() == brain.angryAt and p:isAlive() then
+            local dist = BanditUtils.DistTo(zombie:getX(), zombie:getY(), p:getX(), p:getY())
+            if dist < math.max(40, config and config.hearDist or 0) then return {id = brain.angryAt, player = true, x = p:getX(), y = p:getY(), z = p:getZ(), dist = dist}, p end
+        end
+    end
+    return {}, nil
+end
 function Bandit.GetCombatWalktype() return "Run" end
 
 -- ---------- items ----------
@@ -280,9 +294,9 @@ function Bandit.SetProgram(z, name, params)
     local b = BanditBrain.Get(z)
     if b then b.program = {name = name, stage = "Prepare"} end
 end
-function Bandit.SetHostileP(z, on)
+function Bandit.SetHostileP(z, on, at)
     local b = BanditBrain.Get(z)
-    if b and b.hostileP ~= on then b.hostileP = on; Bandit.ForceSyncPart(z, {id = b.id, hostileP = on}) end
+    if b and b.hostileP ~= on then b.hostileP, b.angryAt = on, on and at; Bandit.ForceSyncPart(z, {id = b.id, hostileP = on, at = at}) end
 end
 function Bandit.ForceSyncPart(z, part)
     if isClient() then sendClientCommand(getPlayer(), "BWOLayer", "Part", part)

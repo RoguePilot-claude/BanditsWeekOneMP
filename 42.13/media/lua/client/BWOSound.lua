@@ -81,6 +81,10 @@ BWOSound.AddToObject = function(tab)
     for i, effect in ipairs(BWOSound.objects) do
         if effect.x == tab.x and effect.y == tab.y and effect.z == tab.z then
             duplicate = true
+            if effect.sound ~= tab.sound then
+                if effect.emitter then effect.emitter:stopAll() end
+                effect.sound = tab.sound
+            end
             break
         end
     end

@@ -37,7 +37,7 @@ ZombiePrograms.ArmyGuard.Main = function(bandit)
         Bandit.Say(bandit, "SPOTTED")
         Bandit.ClearTasks(bandit)
         Bandit.SetProgram(bandit, "Bandit", {})
-        Bandit.SetHostileP(bandit, true)
+        Bandit.SetHostileP(bandit, true, closestPlayer.id)
         Bandit.ForceStationary(bandit, false)
         return {status=true, next="Prepare", tasks=tasks}
     end

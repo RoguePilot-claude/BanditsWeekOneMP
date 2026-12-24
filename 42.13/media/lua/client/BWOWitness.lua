@@ -18,12 +18,13 @@ local function isLaw(brain)
         or cid == c.ArmyGreen or cid == c.ArmyGreenMask or cid == c.Security)
 end
 
-local function change(actor, brain, program, hostile)
+local function change(actor, brain, program, hostile, player)
     local before = brain.program.name
     Bandit.ClearTasks(actor)
     Bandit.SetProgram(actor, program, {})
-    Bandit.SetHostileP(actor, hostile)
-    local sync = {id = brain.id, hostileP = hostile, program = {name = program, stage = "Prepare"}}
+    local at = (player or getPlayer()):getOnlineID()
+    brain.hostileP, brain.angryAt = hostile, hostile and at
+    local sync = {id = brain.id, hostileP = hostile, at = at, program = {name = program, stage = "Prepare"}}
     if program == "Active" then
         brain.calmProgram = before
         brain.calmAt = getTimestamp() + BWOWitness.seconds
@@ -34,20 +35,15 @@ end
 
 BWOWitness.Change = change
 
-BWOWitness.CheckFriendlyFire = function(bandit, attacker)
-    if not attacker or not instanceof(attacker, "IsoPlayer") or attacker:isNpc() or not attacker:isLocalPlayer() then return end
-    if not (BanditBrain.Get(bandit) ~= nil) then return end
-    local victim = BanditBrain.Get(bandit)
-    if not victim or not victim.program or victim.hostile or victim.hostileP then return end
-    -- defending your own home is fine
-    if BanditPlayerBase.GetBase(attacker) then return end
-
-    local x, y = bandit:getX(), bandit:getY()
+-- the server says that this player hit or killed one of our people (BWOAnger)
+BWOWitness.Crime = function(attacker, victim)
+    local x, y = victim.x, victim.y
     local helpers = 0
     local witnessed = false
     local law = isLaw(victim)
     for id, witness in pairs(BanditZombie.CacheLightB) do
-        local actor = BanditZombie.Cache[id]
+        local dead = victim.killed and id == victim.id
+        local actor = not dead and BanditZombie.Cache[id]
         local brain = actor and BanditBrain.Get(actor)
         if brain and brain.program and not brain.hostile and not brain.hostileP then
             local isVictim = brain.id == victim.id
@@ -78,9 +74,8 @@ BWOWitness.CheckFriendlyFire = function(bandit, attacker)
     sendClientCommand(attacker, "BWOEmergency", "Crime", {x = x, y = y, witnessed = witnessed, law = law})
 end
 
-local function install()
-    BanditPlayer.CheckFriendlyFire = BWOWitness.CheckFriendlyFire
-end
-
-install()
-Events.OnGameStart.Add(install)
+Events.OnServerCommand.Add(function(module, command, args)
+    if module ~= "BWOLayer" or command ~= "Hit" or not getPlayer() then return end
+    local ok, err = pcall(BWOWitness.Crime, getPlayer(), args)
+    if not ok then print("[BWO][ERR] witness: " .. tostring(err)) end
+end)

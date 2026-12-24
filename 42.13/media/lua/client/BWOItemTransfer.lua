@@ -41,7 +41,7 @@ BWOItemTransfer.PayShoppingCart = function(player)
         local item = items:get(i)
         local md = item:getModData()
         if md.BWO and md.BWO.shopping then
-            md.BWO.shopping = false
+            BWOItemTransfer.UnsetPurchasable(item)
             md.BWO.bought = true
         end
     end
@@ -231,8 +231,10 @@ BWOItemTransfer.GetPrice = function(item)
     return price
 end
 
-local onTransferItem = function(data, item)
-    local item = data.item
+local onTransferItem = function(data, moved)
+    local item = moved or data.item
+    -- moving things between your own bags is not shopping
+    if data.srcContainer and data.srcContainer:isInCharacterInventory(data.character) and data.destContainer:isInCharacterInventory(data.character) then return end
     local destContainer = data.destContainer
     local destContainerType = data.destContainer:getType()
     local destContainerParent = destContainer:getParent()
@@ -253,7 +255,8 @@ local onTransferItem = function(data, item)
         -- shopping
         if isShopping then
             local price = BWOItemTransfer.GetPrice(item)
-            BWOItemTransfer.SetPurchasable(item, price)
+            local md = item:getModData()
+            if price and price > 0 and not (md.BWO and md.BWO.bought) then BWOItemTransfer.SetPurchasable(item, price) end
         end
     
     else 
@@ -263,7 +266,8 @@ local onTransferItem = function(data, item)
             BWORoles.player.butcher.logic.transferToContainer(player, item, destContainer)
         end
 
-        if not isShopping then
+        local md = item:getModData()
+        if md.BWO and md.BWO.shopping then
             BWOItemTransfer.UnsetPurchasable(item)
         end
 

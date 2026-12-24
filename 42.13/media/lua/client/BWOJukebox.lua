@@ -75,8 +75,11 @@ local function everyOneMinute()
                 return
             end
             if jukebox.on then
-                local choice = BanditUtils.Choice(playlist)
-                jukebox.sound = choice.clip
+                local song = jukebox.sound
+                if not song or (jukebox.till or 0) < getTimestamp() then
+                    jukebox.sound = BanditUtils.Choice(playlist).clip
+                    jukebox.till = getTimestamp() + 180
+                end
                 BWOSound.AddToObject({x = jukebox.x, y = jukebox.y, z = jukebox.z, sound = jukebox.sound, maxDist=21, volume = 0.4})
             else
                 BWOSound.RemoveFromObject({x = jukebox.x, y = jukebox.y, z = jukebox.z, sound = jukebox.sound})
