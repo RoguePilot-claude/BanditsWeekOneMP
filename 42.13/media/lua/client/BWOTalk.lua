@@ -17,8 +17,8 @@ local function hour() return BWOGMD.Get().general.wa or 0 end
 BWOTalk.Reply = function(bandit, brain, text, color, anim)
     color = color or GREEN
     bandit:addLineChatElement(text, color[1], color[2], color[3])
-    sendClientCommand(getSpecificPlayer(0), "BWOTalk", "Say", {id = brain.id, text = text})
-    if anim then
+    sendClientCommand(getSpecificPlayer(0), "BWOTalk", "Say", {id = brain.id, text = text, anim = anim})
+    if anim and BanditUtils.IsController(bandit) then
         local player = getSpecificPlayer(0)
         Bandit.ClearTasks(bandit)
         Bandit.AddTask(bandit, {action = "FaceLocation", anim = anim, x = player:getX(), y = player:getY(), z = player:getZ(), time = 150})
@@ -205,7 +205,13 @@ local function onServerCommand(module, command, args)
     end
     if module ~= "BWOTalk" or command ~= "Say" then return end
     local bandit = BanditZombie.Cache[args.id]
-    if bandit then bandit:addLineChatElement(args.text, GREEN[1], GREEN[2], GREEN[3]) end
+    if not bandit then return end
+    bandit:addLineChatElement(args.text, GREEN[1], GREEN[2], GREEN[3])
+    -- somebody else talks to a person that this game moves
+    if args.anim and bandit:isAlive() and BanditUtils.IsController(bandit) then
+        Bandit.ClearTasks(bandit)
+        Bandit.AddTask(bandit, {action = "FaceLocation", anim = args.anim, x = args.x, y = args.y, z = args.z, time = 150})
+    end
 end
 
 Events.OnFillWorldObjectContextMenu.Add(onMenu)

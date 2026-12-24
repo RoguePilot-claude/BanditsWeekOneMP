@@ -42,8 +42,9 @@ BWOEmergency.Call = function(kind, x, y, hostile, who)
             return false
         end
     end
-    table.insert(BWOEmergency.answered, {kind = kind, x = x, y = y, at = now})
-    table.insert(BWOEmergency.calls, {kind = kind, x = x, y = y, hostile = hostile == true, who = who, due = getTimestamp() + service.delay})
+    local answer = {kind = kind, x = x, y = y, at = now}
+    table.insert(BWOEmergency.answered, answer)
+    table.insert(BWOEmergency.calls, {answer = answer, kind = kind, x = x, y = y, hostile = hostile == true, who = who, due = getTimestamp() + service.delay})
     return true
 end
 
@@ -133,11 +134,12 @@ BWOEmergency.Minute = function()
     for i = 1, #players do
         local px, py = math.floor(players[i]:getX()), math.floor(players[i]:getY())
         local found = false
-        for z = 0, 1 do
+        -- every second square is enough, fire spreads
+        for z = 0, 3 do
             if found then break end
-            for x = px - 40, px + 40 do
+            for x = px - 40, px + 40, 2 do
                 if found then break end
-                for y = py - 40, py + 40 do
+                for y = py - 40, py + 40, 2 do
                     local square = not found and getCell():getGridSquare(x, y, z)
                     if square and square:haveFire() then
                         found = true
@@ -155,7 +157,16 @@ local function onTick(ticks)
         local call = BWOEmergency.calls[i]
         if getTimestamp() >= call.due then
             table.remove(BWOEmergency.calls, i)
-            BWOEmergency.Arrive(call)
+            if not BWOEmergency.Arrive(call) then
+                call.tries = (call.tries or 0) + 1
+                if call.tries < 4 then
+                    call.due = getTimestamp() + 5
+                    table.insert(BWOEmergency.calls, call)
+                else
+                    -- nobody came, so the next call may be answered
+                    for k = #BWOEmergency.answered, 1, -1 do if BWOEmergency.answered[k] == call.answer then table.remove(BWOEmergency.answered, k) end end
+                end
+            end
         end
     end
 end

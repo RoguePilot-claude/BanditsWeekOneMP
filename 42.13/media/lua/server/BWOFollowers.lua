@@ -33,6 +33,9 @@ function BWOFollowers.Settle(id)
     local player = playerNamed(brain.masterName)
     if not player then return false end
     if not entry then
+        -- every refusal is shown to the player, so do not ask before they can join
+        local shell = C.shellOf(uidOf(id))
+        if not shell or C.flatDistance(shell, player) > C.settings.recruitReach then return false end
         ProjectALife.CompanionRules.maxPerPlayer = BWOFollowers.MAX
         C.recruit(player, uidOf(id), {open = true})
         entry = BWOFollowers.Entry(id)
@@ -111,7 +114,8 @@ local function onClientCommand(module, command, player, args)
     if module ~= "BWOTalk" or command ~= "Say" or type(args) ~= "table" or type(args.text) ~= "string" then return end
     for _, p in ipairs(BWOUtils.GetAllPlayers()) do
         if p ~= player and BanditUtils.DistTo(player:getX(), player:getY(), p:getX(), p:getY()) < 25 then
-            sendServerCommand(p, "BWOTalk", "Say", {id = args.id, text = args.text:sub(1, 160)})
+            sendServerCommand(p, "BWOTalk", "Say", {id = args.id, text = args.text:sub(1, 160),
+                anim = type(args.anim) == "string" and args.anim or nil, x = player:getX(), y = player:getY(), z = player:getZ()})
         end
     end
 end

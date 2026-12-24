@@ -360,7 +360,9 @@ BWOStoryServer.Kit = function(player)
         end
     end
     local building = player:getBuilding()
-    if building and BWORooms.IsResidential(building) and BWOWeek.InHouse("homes", player:getX(), player:getY()) then
+    if building and BWORooms.IsResidential(building) then
+        -- also for somebody who joins later in the week
+        if not BWOWeek.InHouse("homes", player:getX(), player:getY()) then BWOHomes.Register("homes", building:getDef()) end
         local key = give(player, "Base.Key1")
         if key then
             key:setKeyId(building:getDef():getKeyId())

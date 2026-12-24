@@ -36,7 +36,10 @@ local function onTick()
     local cell = getCell()
     if not cell or not getPlayer() then return end
     local quiet = noZombiesYet()
-    if not quiet and next(held) == nil then return end
+    -- the Lua of this game has no next()
+    local any = quiet
+    if not any then for _ in pairs(held) do any = true; break end end
+    if not any then return end
     local list = cell:getZombieList()
     local now = getTimestampMs()
     for i = 0, list:size() - 1 do

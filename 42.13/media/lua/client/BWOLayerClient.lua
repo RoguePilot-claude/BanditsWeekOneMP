@@ -3,10 +3,14 @@ Events.OnServerCommand.Add(function(module, command, args)
     if module ~= "BWOLayer" or command ~= "Part" then return end
     local brain = GetBanditClusterData(args.id)[args.id]
     if not brain then return end
+    local changed = args.program and brain.program and brain.program.name ~= args.program.name
     for k, v in pairs(args) do
         if k == "program" then brain.sentProgram = v.name end
         if k ~= "id" and not (k == "program" and brain.program and brain.program.name == v.name) then brain[k] = v end
     end
+    -- ordered or frightened by another player: do not finish the old work first
+    local body = changed and BanditZombie.Cache[args.id]
+    if body and BanditUtils.IsController(body) then Bandit.ClearTasks(body) end
 end)
 local last, frames = 0, 0
 local lastFrame, longest, over50, over100 = 0, 0, 0, 0

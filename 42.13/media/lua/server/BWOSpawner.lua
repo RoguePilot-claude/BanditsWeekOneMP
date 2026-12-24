@@ -120,6 +120,12 @@ S.Clan = function(player, args)
         if create(id, brain, x, y, at.z) then
             GetBanditClusterData(id)[id] = brain
             BWOLayer.known[id] = true
+            -- a partner or a crew belongs to the player they came for
+            if brain.program.name == "Companion" and not brain.hostile and not brain.hostileP and player and instanceof(player, "IsoPlayer") then
+                brain.master, brain.masterName, brain.joined = BanditUtils.GetCharacterID(player), player:getUsername(), getTimestamp()
+                brain.led, brain.apart = true, true        -- tried again every minute until they have joined
+                BWOFollowers.Changed(id, player, true)
+            end
             touched[GetBanditCluster(id)] = true; last = id
             if args.angryName then table.insert(angry, id) end
         end

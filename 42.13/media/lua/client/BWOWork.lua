@@ -66,7 +66,27 @@ local function payFuel(player, litres)
     if due > 0 then BWOItemTransfer.Pay(player, due) end
 end
 
-local repaired = {}
+-- a job that failed is not paid; the end of the work and the news of how it went arrive in any order
+local repaired, repair, repairResult = {}, nil, nil
+local function payRepair(player)
+    if not repair or not repairResult then return end
+    local work, result = repair, repairResult
+    if math.abs(work.at - result.at) > 5000 then
+        if work.at > result.at then repairResult = nil else repair = nil end
+        return
+    end
+    repair, repairResult = nil, nil
+    if result.success and not repaired[work.key] then
+        repaired[work.key] = true
+        BWOItemTransfer.Earn(player, work.pay)
+    end
+end
+Events.OnMechanicActionDone.Add(function(player, success)
+    if not player or not player:isLocalPlayer() then return end
+    repairResult = {success = success == true, at = getTimestampMs()}
+    payRepair(player)
+end)
+
 local JUNK = {Junk = true, Trash = true, Ammunition = true, JunkFood = true, JunkWeapons = true}
 local function onAction(data)
     local player = data.character
@@ -82,11 +102,13 @@ local function onAction(data)
         -- each car pays once a day for each kind of repair
         local part = data.vehiclePart or data.part
         local vehicle = part and part:getVehicle()
-        local key = vehicle and vehicle:getId() .. action .. (action == "ISRepairEngine" and "" or part:getId()) .. getGameTime():getNightsSurvived()
+        local key = vehicle and vehicle:getMechanicalID() .. action .. (action == "ISRepairEngine" and "" or part:getId()) .. getGameTime():getNightsSurvived()
         if key and not repaired[key] then
-            repaired[key] = true
-            local skill = player:getPerkLevel(action == "ISFixVehiclePartAction" and Perks.MetalWelding or Perks.Mechanics)
-            BWOItemTransfer.Earn(player, action == "ISRepairEngine" and math.max(skill, 1) * 20 or math.max(skill, 1) * 5)
+            local skill = math.max(player:getPerkLevel(action == "ISFixVehiclePartAction" and Perks.MetalWelding or Perks.Mechanics), 1)
+            repair = {key = key, pay = action == "ISRepairEngine" and skill * 20 or skill * 5, at = getTimestampMs()}
+            -- the server only tells how it went for these two
+            if action == "ISFixVehiclePartAction" then repairResult = {success = true, at = getTimestampMs()} end
+            payRepair(player)
         end
     elseif action == "ISForageAction" and isJob(player, "PARK_RANGER") then
         local def = data.itemType and forageSystem and forageSystem.itemDefs and forageSystem.itemDefs[data.itemType]
@@ -150,7 +172,29 @@ local function onServerCommand(module, command, args)
     end
 end
 
+-- somebody who stops the pump early pays for what is in the tank by then
+local function payOnStop(class, from, to)
+    local stop = class and class.stop
+    if not stop then return end
+    function class:stop()
+        local ok, err = pcall(function()
+            local first, last = self[from], self[to]
+            if first and last and self.character:isLocalPlayer() and open() and not self.bwoPaid then
+                self.bwoPaid = true
+                payFuel(self.character, math.floor((last - first) * math.max(0, math.min(1, self:getJobDelta() or 0))))
+            end
+        end)
+        if not ok then print("[BWO][ERR] fuel: " .. tostring(err)) end
+        stop(self)
+    end
+end
+
 local function install()
+    if not BWOWork.fuelStop then
+        BWOWork.fuelStop = true
+        payOnStop(ISRefuelFromGasPump, "tankStart", "tankTarget")
+        payOnStop(ISTakeFuel, "itemStart", "itemTarget")
+    end
     if BWOWork.fitnessEvent or not ISFitnessAction then return end
     BWOWork.fitnessEvent = ISFitnessAction.animEvent
     function ISFitnessAction:animEvent(event, parameter)

@@ -41,4 +41,9 @@ local function onServerCommand(module, command, args)
 end
 
 Events.OnServerCommand.Add(onServerCommand)
-Events.OnTick.Add(BWOGone.Sweep)
+local sweptAt = 0
+Events.OnTick.Add(function()
+    if getTimestampMs() - sweptAt < 100 then return end
+    sweptAt = getTimestampMs()
+    BWOGone.Sweep()
+end)
