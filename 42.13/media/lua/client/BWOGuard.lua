@@ -2,9 +2,10 @@ require "BWOWeek"
 require "BWOActions"
 
 -- People have a zombie's body. It reaches a player's game before the message that says who it is, and
--- until then the game runs it as a zombie: it runs up to the player and grabs. While the town has no
--- zombies yet, a body that nobody has claimed is kept still.
+-- until then the game runs it as a zombie: it runs up to the player and grabs. Before the first real
+-- zombie of the week, a body that nobody has claimed is kept still.
 BWOGuard = BWOGuard or {}
+BWOGuard.FIRST_ZOMBIE = 83      -- hour; see BWOWeek.ZombieMax
 local held = {}          -- bodies that we keep still
 local lastLine = 0
 
@@ -15,7 +16,7 @@ end
 
 local function noZombiesYet()
     local general = BWOGMD.Get().general
-    return general ~= nil and general.wa ~= nil and BWOWeek.ZombieMax(general.wa) == 0
+    return general ~= nil and general.wa ~= nil and general.wa < BWOGuard.FIRST_ZOMBIE
 end
 
 local function claimed(body)
@@ -42,7 +43,7 @@ local function onTick()
                 local target = quiet and body:getTarget()
                 if target and instanceof(target, "IsoPlayer") and not Bandit.IsHostile(body) then note(body, "person aims at a player:") end
             elseif quiet then
-                if not held[body] then
+                if not body:isUseless() then
                     held[body] = true
                     body:setUseless(true)
                 end
@@ -72,7 +73,12 @@ Events.OnTick.Add(function()
     ticks = ticks + 1
     if failed or ticks % 2 == 0 then return end
     local ok, err = pcall(onTick)
-    if not ok then failed = true; print("[BWO][ERR] guard: " .. tostring(err)) end
+    if not ok then
+        failed = true
+        for body in pairs(held) do release(body) end
+        print("[BWO][ERR] guard: " .. tostring(err))
+        return
+    end
     if ticks % 601 == 0 then
         -- bodies that left the map; the game may use the same body again for a real zombie
         local list, here = getCell() and getCell():getZombieList(), {}
