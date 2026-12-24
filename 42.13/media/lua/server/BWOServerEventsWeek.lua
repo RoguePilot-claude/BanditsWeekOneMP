@@ -114,7 +114,7 @@ end
 
 BWOServerEvents.Entertainer = function(params)
     forGroups(function(player)
-        local points = BWOUtils.GenerateSpawnPoints(player:getX(), player:getY(), 0, ZombRand(28, 35), 1)
+        local points = BWOUtils.GenerateSpawnPoints(player:getX(), player:getY(), 0, ZombRand(45, 52), 1)
         if #points == 0 then return end
         BanditServer.Spawner.Clan(player, {cid = Bandit.clanMap.Priest, program = "Entertainer", occupation = "Priest",
             size = 1, hostile = false, hostileP = false, x = points[1].x, y = points[1].y, z = points[1].z})
@@ -129,6 +129,11 @@ BWOServerEvents.BuildingParty = function(params)
         local px, py = player:getX(), player:getY()
         local rooms = getCell():getRoomList()
         local list, seen = {}, {}
+        -- not in a house where any player is
+        for _, p in ipairs(BWOUtils.GetAllPlayers()) do
+            local inside = p:getBuilding()
+            if inside and inside:getDef() then seen[inside:getDef():getKeyId()] = true end
+        end
         for i = 0, rooms:size() - 1 do
             local room = rooms:get(i)
             local def = room:getRoomDef()

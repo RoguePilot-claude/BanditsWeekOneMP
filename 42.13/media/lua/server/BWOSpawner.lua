@@ -87,11 +87,13 @@ local function newId()
     return store.last
 end
 
-local function create(id, brain, x, y, z)
+-- A-Life gives nobody a body within about 43 tiles of a player, unless somebody asked for them right there.
+-- natural = true keeps that rule, for people who would otherwise appear in plain sight.
+local function create(id, brain, x, y, z, natural)
     local armed = brain.hostile or ARMED[brain.program.name]
     local uid, pos = "bwo:" .. id, {x = math.floor(x) + 0.5, y = math.floor(y) + 0.5, z = math.floor(z or 0)}
     local actor, why = ProjectALife.ActorRegistry.create({uid = uid, operationId = uid, fingerprint = uid, profileId = "bwo_p" .. brain.n .. (armed and "" or "u"),
-        factionId = brain.hostile and HOSTILE or FRIENDLY, worldPosition = pos, memory = {home = pos, spawnOrigin = pos, moduleOverrides = {bwo = "on", bwo_down = "on"}}})
+        factionId = brain.hostile and HOSTILE or FRIENDLY, worldPosition = pos, memory = {home = pos, spawnOrigin = pos, explicitSpawn = not natural or nil, moduleOverrides = {bwo = "on", bwo_down = "on"}}})
     if not actor then print("[BWO][ERR] person not made: " .. tostring(why)); return false end
     return true
 end
@@ -117,7 +119,7 @@ S.Clan = function(player, args)
                 gameCollector = ZombRand(220) == 0, hottieCollector = ZombRand(100) == 0, toyCollector = ZombRand(220) == 0, videoCollector = ZombRand(220) == 0, underwearCollector = ZombRand(150) == 0}}
         local x, y = at.x, at.y
         if i > 1 and not points then x, y = x + ZombRand(-2, 3), y + ZombRand(-2, 3) end
-        if create(id, brain, x, y, at.z) then
+        if create(id, brain, x, y, at.z, args.natural) then
             GetBanditClusterData(id)[id] = brain
             BWOLayer.known[id] = true
             -- a partner or a crew belongs to the player they came for

@@ -126,7 +126,7 @@ BWOInhabitants.Update = function(wa)
                         local area = BWOAreas.Find(square)
                         if not (area and area.pop and #area.pop > 0) then
                             local x, y, z = square:getX(), square:getY(), square:getZ()
-                            BanditServer.Spawner.Clan(player, {cid = cid, program = "Inhabitant", hostile = false, x = x, y = y, z = z, size = 1})
+                            BanditServer.Spawner.Clan(player, {cid = cid, program = "Inhabitant", hostile = false, x = x, y = y, z = z, size = 1, natural = closest(players, x, y) < 25})
                             table.insert(all, {cid = cid, x = x, y = y, z = z})
                             table.insert(mine, {cid = cid, x = x, y = y, z = z})
                             missing = missing - 1

@@ -91,7 +91,7 @@ BWOStreets.Update = function(wa)
             local square = getCell():getGridSquare(x, y, 0)
             if square and square:isOutside() and square:isFree(false) and closest(players, x, y) >= 30 then
                 local cid, program = pick()
-                BanditServer.Spawner.Clan(player, {cid = cid, program = program, hostile = false, x = x, y = y, z = 0, size = 1})
+                BanditServer.Spawner.Clan(player, {cid = cid, program = program, hostile = false, x = x, y = y, z = 0, size = 1, natural = true})
                 table.insert(people, {x = x, y = y})
                 missing = missing - 1
                 spawned = spawned + 1

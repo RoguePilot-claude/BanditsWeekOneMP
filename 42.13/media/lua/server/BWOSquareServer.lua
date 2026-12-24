@@ -75,6 +75,7 @@ local function processSquare(square)
             z = selectedSpawnSlot.z,
             size = 1,
             occupation = occupation,
+            natural = BanditUtils.DistTo(player:getX(), player:getY(), selectedSpawnSlot.x, selectedSpawnSlot.y) < 25,
         }
         BanditServer.Spawner.Clan(player, args)
 

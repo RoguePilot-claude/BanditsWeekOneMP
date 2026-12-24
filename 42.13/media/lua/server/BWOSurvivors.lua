@@ -54,7 +54,7 @@ BWOSurvivors.Update = function(wa)
                 local square = getCell():getGridSquare(x, y, 0)
                 if square and square:isOutside() and square:isFree(false) and closest(players, x, y) > 40 then
                     local size = math.min(1 + ZombRand(3), target - count)
-                    BanditServer.Spawner.Clan(players[i], {cid = Bandit.clanMap.Survivor, program = "Survivor", hostile = false, x = x, y = y, z = 0, size = size})
+                    BanditServer.Spawner.Clan(players[i], {cid = Bandit.clanMap.Survivor, program = "Survivor", hostile = false, x = x, y = y, z = 0, size = size, natural = true})
                     for k = 1, size do table.insert(mine, {x = x, y = y}) end
                     spawned = spawned + size
                     break

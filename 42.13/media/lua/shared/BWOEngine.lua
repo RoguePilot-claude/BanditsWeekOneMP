@@ -273,7 +273,10 @@ Events.OnTick.Add(function()
         local look = now - (run.looked or 0) >= 200      -- asking A-Life who moves them is dear
         if dt < 60 and not task.nx and not task.lx then      -- 15 times a second is enough, there can be a hundred of them
         elseif not zombie:isAlive() or not zombie:getSquare() then E.running[id] = nil
-        elseif look and not BanditUtils.IsController(zombie) then E.running[id] = nil; run.brain.tasks = {}      -- another player's game moves them now
+        elseif look and not BanditUtils.IsController(zombie) then      -- another player's game moves them now
+            E.running[id] = nil; run.brain.tasks = {}
+            glides[zombie] = nil
+            if run.playing then loose[zombie] = {id = ProjectALife.Animations.current[zombie], at = now} end
         elseif (run.seen or now - run.started > 600) and interrupted(zombie) then finish(zombie, id, false)
         else
             if look then run.looked = now end

@@ -470,10 +470,23 @@ BWOServerEvents.SpawnGroup = function(params)
         local px, py, pz = playerSelected:getX(), playerSelected:getY(), playerSelected:getZ()
 
         -- spawn point selection
-        local distance = dist + ZombRand(10)
-        local spawnPoints = BWOUtils.GenerateSpawnPoints(px, py, pz, distance, 1)
-        if #spawnPoints == 1 then
-            local spawn = spawnPoints[1]
+        local least = hostile and math.max(dist, 40) or dist
+        local points = BWOUtils.GenerateSpawnPoints(px, py, pz, least + ZombRand(10), 24)
+        local spawnPoints = {}
+        -- enemies do not start inside somebody's home
+        for _, sp in ipairs(points) do
+            local square = hostile and getCell():getGridSquare(sp.x, sp.y, sp.z)
+            if not (square and (BWOWeek.InHouse("homes", sp.x, sp.y) or SafeHouse.getSafeHouse(square))) then table.insert(spawnPoints, sp) end
+        end
+        if #spawnPoints > 0 then
+            -- far enough from everybody, not only from the player who was picked
+            local spawn, far = spawnPoints[1], -1
+            for _, sp in ipairs(spawnPoints) do
+                local near = math.huge
+                for _, p in ipairs(BWOUtils.GetAllPlayers()) do near = math.min(near, BanditUtils.DistTo(sp.x, sp.y, p:getX(), p:getY())) end
+                if near >= least then spawn = sp; break end
+                if near > far then spawn, far = sp, near end
+            end
 
             -- group size calculation
             local density = BWOUtils.GetDensityScore(px, py)

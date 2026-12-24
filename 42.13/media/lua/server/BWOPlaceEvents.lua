@@ -7,9 +7,12 @@ BWOPlaceEvents = BWOPlaceEvents or {}
 
 local RANGE = 70
 
+-- somebody already stands there: they come once that player has walked off
+local function close(player, event) return BanditUtils.DistTo(player:getX(), player:getY(), event.x, event.y) < 25 end
+
 local function guards(cid, size, extra)
     return function(player, event)
-        local args = {cid = cid, size = event.intensity or size, program = "ArmyGuard", x = event.x, y = event.y, z = event.z}
+        local args = {cid = cid, size = event.intensity or size, program = "ArmyGuard", x = event.x, y = event.y, z = event.z, natural = close(player, event)}
         for k, v in pairs(extra or {}) do args[k] = v end
         BanditServer.Spawner.Clan(player, args)
     end
@@ -36,7 +39,7 @@ BWOPlaceEvents.phases = {
     CarMechanic = function(player, event) spawnCar(event, 0.4) end,
     Protest = function(player, event)
         if (BWOGMD.Get().general.wa or 0) >= BWOWeek.OUTBREAK then return end      -- nobody came by in time
-        BanditServer.Spawner.Clan(player, {cid = Bandit.clanMap.Walker, size = 14, program = "Protester", x = event.x, y = event.y, z = 0, hostile = false, hostileP = false})
+        BanditServer.Spawner.Clan(player, {cid = Bandit.clanMap.Walker, size = 14, program = "Protester", x = event.x, y = event.y, z = 0, hostile = false, hostileP = false, natural = close(player, event)})
     end,
 }
 
