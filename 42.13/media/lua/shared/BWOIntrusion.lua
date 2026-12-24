@@ -37,14 +37,18 @@ end
 
 -- tasks for somebody who notices an intruder, or nil
 BWOIntrusion.Check = function(bandit, brain)
+    if not brain then return nil end
     if BWOWeek.SymptomLevel(BWOGMD.Get().general.wa or 0) >= 3 or brain.hostileP then return nil end
     local now = getTimestamp()
     local s = seen[brain.id]
     if s and now < s.quiet then return nil end
     local player = intruder(bandit)
     if not player then return nil end
-    if not s or now > s.at + BWOIntrusion.pause then
-        seen[brain.id] = {at = now, quiet = 0}
+    -- somebody who left and came back is warned again first
+    local back = s and now - (s.last or now) > 15
+    if s then s.last = now end
+    if not s or back or now > s.at + BWOIntrusion.pause then
+        seen[brain.id] = {at = now, quiet = 0, last = now}
         Bandit.Say(bandit, "DEFENDER_SPOTTED")
         bandit:addLineChatElement(BanditUtils.Choice({"What are you doing in here? Get out!", "Hey! You can't be in here!", "Who are you? Leave, now!"}), 1, 0.8, 0.2)
     elseif now > s.at + BWOIntrusion.warning then

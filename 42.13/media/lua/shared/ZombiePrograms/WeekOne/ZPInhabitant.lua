@@ -7,6 +7,7 @@ ZombiePrograms = ZombiePrograms or {}
 ZombiePrograms.Inhabitant = {}
 
 local lightTried, lightWalks = {}, {}
+BWOWeek.lightTried = lightTried      -- the player's own switching is noted here too (BWOGuard)
 local boardAgain, boardWalks = {}, {}
 
 ZombiePrograms.Inhabitant.Prepare = function(bandit)

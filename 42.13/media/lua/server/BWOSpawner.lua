@@ -169,7 +169,7 @@ function BWOLayer.Remove(id)
     if BanditClusters[c][id] then BanditClusters[c][id] = nil; TransmitBanditClusterExpicit(c) end
 end
 
-local ALLOWED = {program = true, hostileP = true, stationary = true, saidUntil = true, permaInv = true, hunger = true, master = true, masterName = true, joined = true, home = true}
+local ALLOWED = {program = true, hostileP = true, stationary = true, saidUntil = true, permaInv = true, hunger = true, master = true, masterName = true, joined = true, home = true, calmProgram = true, calmAt = true}
 function BWOLayer.Part(part, from)
     local id = tonumber(part.id)
     local brain = id and GetBanditClusterData(id)[id]
