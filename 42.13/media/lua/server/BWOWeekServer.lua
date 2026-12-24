@@ -103,7 +103,7 @@ BWOWeekServer.Cleanup = function()
         local old = {}
         for id, brain in pairs(BanditClusters[c]) do
             local hours = brain.program and BWOWeekServer.lifetime[brain.program.name]
-            if hours and not brain.permanent and brain.born and now - brain.born > hours then
+            if hours and not brain.permanent and not brain.cured and brain.born and now - brain.born > hours then
                 local zombie = loaded[id]
                 local at = zombie and {x = zombie:getX(), y = zombie:getY()} or brain.lastSeen or brain.bornCoords
                 local seen = false

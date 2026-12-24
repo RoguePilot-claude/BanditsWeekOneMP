@@ -188,7 +188,8 @@ function BWOLayer.People()
 end
 function BWOLayer.Remove(id)
     local c = GetBanditCluster(id)
-    if BanditClusters[c][id] then BanditClusters[c][id] = nil; TransmitBanditClusterExpicit(c) end
+    -- whoever got medicine from a player stays in the world
+    if BanditClusters[c][id] and not BanditClusters[c][id].cured then BanditClusters[c][id] = nil; TransmitBanditClusterExpicit(c) end
 end
 
 local ALLOWED = {program = true, hostileP = true, stationary = true, saidUntil = true, permaInv = true, hunger = true, master = true, masterName = true, joined = true, home = true, calmProgram = true, calmAt = true}

@@ -49,7 +49,10 @@ BWOFavours.Rumour = function(player, args)
         if d and d < dist and not told[name][event.phase .. event.x .. "," .. event.y] then best, dist = event, d end
     end
     if not best then return say(brain, "Nothing new around here.") end
-    told[name][best.phase .. best.x .. "," .. best.y] = true
+    -- a guard post or a garage is often two places next to each other: that is one piece of news
+    for _, event in ipairs(BWOGMD.GetServer().placeEvents or {}) do
+        if event.phase == best.phase and BanditUtils.DistTo(event.x, event.y, best.x, best.y) < 30 then told[name][event.phase .. event.x .. "," .. event.y] = true end
+    end
     brain.rumour = true
     local r = RUMOURS[best.phase]
     say(brain, r.text)
@@ -80,6 +83,27 @@ BWOFavours.Give = function(player, args)
     say(brain, text)
     BWOBody.Less(player, CharacterStat.BOREDOM, 20)
     BWOBody.Less(player, CharacterStat.UNHAPPINESS, 15)
+end
+
+-- ---------- jewellery and watches, bought by the people who work in shops ----------
+BWOFavours.Sell = function(player, args)
+    local brain = person(player, args)
+    if not brain or not BWOWeek.Buys(brain) then return end
+    local item = tonumber(args.item) and player:getInventory():getItemWithIDRecursiv(tonumber(args.item))
+    local container = item and item:getContainer()
+    local price = container and not item:isEquipped() and not item:isFavorite() and BWOWeek.Worth(item)
+    if not price then return end
+    if hour() > BWOWeek.BUY_LAST then return say(brain, "Money? What would you do with money now?") end
+    local data, name, day = BWOGMD.GetServer(), player:getUsername(), math.floor(hour() / 24)
+    data.sales = data.sales or {}
+    local mine = data.sales[name]
+    if not mine or mine.day ~= day then mine = {day = day, total = 0}; data.sales[name] = mine end
+    if mine.total + price > BWOWeek.BUY_MOST then return say(brain, "I cannot spend that much today. Come back tomorrow.") end
+    mine.total = mine.total + price
+    container:Remove(item)
+    sendRemoveItemFromContainer(container, item)
+    local paid = BWOMoney.Earn(player, price)
+    say(brain, "Nice piece. Here are $" .. paid .. ".")
 end
 
 -- ---------- orders for a fight, to everybody who follows this player ----------
@@ -122,6 +146,7 @@ if isServer() then
         if module ~= "BWOFavours" or player:isDead() or type(args) ~= "table" then return end
         if command == "Rumour" then BWOFavours.Rumour(player, args)
         elseif command == "Give" then BWOFavours.Give(player, args)
+        elseif command == "Sell" then BWOFavours.Sell(player, args)
         elseif command == "Fight" then BWOFavours.Fight(player, args) end
     end)
 end

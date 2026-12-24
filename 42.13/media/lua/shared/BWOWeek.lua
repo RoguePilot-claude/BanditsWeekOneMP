@@ -52,6 +52,24 @@ BWOWeek.CivilianPrograms = {Resident = true, Civilian = true, Universal = true, 
 -- people who are glad about a few dollars
 BWOWeek.TipPrograms = {Entertainer = true, Homeless = true}
 
+-- what shop staff pay for jewellery and watches; nil = they do not want it
+BWOWeek.BUY_LAST, BWOWeek.BUY_MOST = 80, 200     -- last hour, dollars a day for each player
+local PIECES = {"^Ring_", "^Necklace", "^Earring_", "^Bracelet_", "^WristWatch_", "^NoseRing_", "^NoseStud_", "^BellyButton_", "^GoldBar$", "^SilverBar$", "^GoldCoin$", "^SilverCoin$",
+    "^GoldCup$", "^SilverCup$", "^Pocketwatch$", "^Diamond$", "^Ruby$", "^Emerald$", "^Sapphire$"}
+local WORTH = {GoldBar = 120, SilverBar = 50, Diamond = 60, Ruby = 35, Emerald = 35, Sapphire = 35, Pearl = 20, Expensive = 60, Gold = 20, Silver = 8, Pocketwatch = 25, WristWatch = 5}
+BWOWeek.Worth = function(item)
+    local name, piece, worth = item:getType(), false, 0
+    for _, start in ipairs(PIECES) do if string.find(name, start) then piece = true; break end end
+    if not piece then return nil end
+    if WORTH[name] then return WORTH[name] end
+    for word, dollars in pairs(WORTH) do if string.find(name, word, 1, true) then worth = worth + dollars end end
+    return worth > 0 and worth or nil
+end
+BWOWeek.Buys = function(brain)
+    local c = Bandit.clanMap
+    return brain.cid ~= nil and (brain.cid == c.ShopAssistant or brain.cid == c.Fossoil or brain.cid == c.Gas2Go) and not brain.masterName
+end
+
 -- a bodyguard, ordered by phone
 BWOWeek.GuardPrice = function() return math.floor(200 * BWOWeek.PriceFactor()) end
 

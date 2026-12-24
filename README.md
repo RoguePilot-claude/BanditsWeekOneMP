@@ -16,6 +16,7 @@ This fork is not made or endorsed by him.
 - Orders to all of your followers at once, and markers that show where they are. Tips for street artists and the homeless.
 - Ask people for news: they tell you about road blocks, protests or gangs and mark the place on your screen.
 - Feed the homeless, or give a sick person antibiotics so that they do not turn. The police pay for criminals you stop while there are still police.
+- Sell jewellery and watches to the staff of a shop, up to $200 a day.
 - Orders for a fight: hold fire, no guns, pick up what they can use.
 - Works next to other mods. If the server has Gunz of Marz or Brita's Armor Pack (B42), some people carry their guns and wear their armour (an option sets how many).
 - Talk to people by typing in the normal chat, or by right-clicking them.
