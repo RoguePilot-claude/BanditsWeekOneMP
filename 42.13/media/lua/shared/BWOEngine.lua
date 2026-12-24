@@ -195,6 +195,7 @@ Events.OnTick.Add(function()
         local dt = now - run.last
         if not zombie:isAlive() or not zombie:getSquare() then E.running[id] = nil
         elseif not BanditUtils.IsController(zombie) then E.running[id] = nil; run.brain.tasks = {}      -- another player's game moves them now
+        elseif dt < 60 and not task.nx and not task.lx then      -- 15 times a second is enough, there can be a hundred of them
         elseif (run.seen or now - run.started > 600) and interrupted(zombie) then finish(zombie, id, false)
         else
             run.last = now

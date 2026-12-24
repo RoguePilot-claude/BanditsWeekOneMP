@@ -241,7 +241,8 @@ function BanditCompatibility.GetBodyLocationsOrdered()
     for i = 0, group:size() - 1 do out[i + 1] = tostring(group:getLocationByIndex(i):getId()) end
     return out
 end
-function BanditCompatibility.AddZombiesInOutfit(...) return addZombiesInOutfit(...) end
+-- one zombie; the game wants the number of zombies after the place
+function BanditCompatibility.AddZombiesInOutfit(x, y, z, ...) return addZombiesInOutfit(math.floor(x), math.floor(y), math.floor(z), 1, ...) end
 function BanditWeapons.Make(name, magazines)
     local item = BanditCompatibility.InstanceItem(name)
     if not item then return {name = name, bulletsLeft = 0, magCount = 0} end
@@ -260,6 +261,13 @@ function BWOLayer.ClanPeople(cid)
         for n, person in pairs(BWOPeopleData.people) do
             local c = person.general.cid
             byClan[c] = byClan[c] or {}; table.insert(byClan[c], n)
+        end
+    end
+    if not byClan[cid] then
+        -- these groups had their people in another mod; others of ours play them
+        for name, other in pairs({ArmyDesert = "ArmyGreen", Officer = "ArmyGreen", Robbers = "CriminalBlack", Redneck = "KentuckianFinest", Baseball = "Polish",
+            Hikers = "Survivor", Heretics = "Mental", Trash = "Janitor", Butcher = "Kitchen", Militia = "Veteran"}) do
+            if Bandit.clanMap[name] == cid then return byClan[Bandit.clanMap[other]] end
         end
     end
     return byClan[cid]

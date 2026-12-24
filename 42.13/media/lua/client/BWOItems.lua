@@ -134,15 +134,6 @@ end
 
 local function onTick()
     local i = 0
-    local dirty = BWOItems.dirty
-
-    local i=0
-    for id, coords in pairs(BWOItems.dirty) do
-        i = i + 1
-    end
-    -- print("Total dirty items: " .. i)
-
-    i = 0
     local done = {}
     for id, coords in pairs(BWOItems.dirty) do
         if coords then
@@ -169,6 +160,7 @@ local function onTick()
                 end
             end
             table.insert(done, id)
+            i = i + 1
         end
         if i>10 then break end
     end

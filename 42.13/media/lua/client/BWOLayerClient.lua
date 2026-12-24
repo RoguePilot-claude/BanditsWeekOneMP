@@ -8,14 +8,17 @@ Events.OnServerCommand.Add(function(module, command, args)
         if k ~= "id" and not (k == "program" and brain.program and brain.program.name == v.name) then brain[k] = v end
     end
 end)
-local last = 0
+local last, frames = 0, 0
 Events.OnTick.Add(function()
     local now = getTimestampMs()
+    frames = frames + 1
     if now - last < 30000 or not getPlayer() then return end
-    last = now
+    local fps = last > 0 and math.floor(frames * 1000 / (now - last) + 0.5) or nil
+    last, frames = now, 0
     local people, s = 0, BWOEngine.stats
     for _ in pairs(BanditZombie.CacheLightB) do people = people + 1 end
-    local text = "people " .. people .. " asked " .. s.asked .. " walks " .. s.moves .. " refused " .. s.refused .. " tasks " .. s.tasks .. " errors " .. s.errors .. " anim refused " .. tostring(s.animRefused) .. " " .. tostring(s.animWhy)
+    local cars, bodies = BWOFakeVehicle and #BWOFakeVehicle.tab or 0, getCell():getZombieList():size()
+    local text = "fps " .. tostring(fps) .. " cars " .. cars .. " bodies " .. bodies .. " people " .. people .. " asked " .. s.asked .. " walks " .. s.moves .. " refused " .. s.refused .. " tasks " .. s.tasks .. " errors " .. s.errors .. " anim refused " .. tostring(s.animRefused) .. " " .. tostring(s.animWhy)
     print("[BWO] " .. text)
-    if isClient() then sendClientCommand(getPlayer(), "BWOLayer", "Stats", {text = text}) end
+    if isClient() then sendClientCommand(getPlayer(), "BWOLayer", "Stats", {text = text, fps = fps, cap = getPerformance():isFramerateUncapped() and 60 or getPerformance():getFramerate()}) end
 end)

@@ -1,5 +1,6 @@
 require "BWOUtils"
 require "BWOWeek"
+require "BWOCrowd"
 require "BWOAreas"
 require "BWORoomsWeek"
 
@@ -24,7 +25,7 @@ end
 
 BWOInhabitants.Target = function(player, wa)
     local density = math.min(BWOUtils.GetDensityScore(player:getX(), player:getY()) * 0.75, 2.2)
-    return math.min(math.floor(math.min(nominal(wa) * density, MAX_PER_PLAYER) * BWOWeek.Option("InhabitantsPopMultiplier", 1)), MAX_PER_PLAYER)
+    return math.floor(math.min(math.min(nominal(wa) * density, MAX_PER_PLAYER) * BWOWeek.Option("InhabitantsPopMultiplier", 1), MAX_PER_PLAYER) * BWOCrowd.level)
 end
 
 local function closest(players, x, y)
@@ -92,6 +93,7 @@ BWOInhabitants.Update = function(wa)
             if BanditUtils.DistTo(p.x, p.y, px, py) < NEAR then count = count + 1 end
         end
         local missing = math.min(BWOInhabitants.Target(player, wa) - count, MAX_PER_MINUTE)
+        if missing < 0 then BWOCrowd.Thin(mine, players, player, -missing) end
 
         if missing > 0 then
             -- public rooms first, everything else after that

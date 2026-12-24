@@ -102,18 +102,22 @@ S.Clan = function(player, args)
     local options = BWOLayer.ClanPeople(args.cid)
     if not options then print("[BWO][WARN] nobody in group " .. tostring(args.cid)); return end
     local touched, last, angry = {}, nil, {}
+    local points = args.spawnPoints
+    if not (args.x and args.y) and not (points and points[1]) then return end
     for i = 1, math.max(1, math.floor(args.size or 1)) do
+        local at = points and points[1] and points[(i - 1) % #points + 1] or args
         local n = BanditUtils.Choice(options)
         local g, id = BWOPeopleData.people[n].general, newId()
         local brain = {id = id, n = n, cid = args.cid, clan = args.cid, bid = g.bid, female = g.female == true, fullname = BanditNames.GenerateName(g.female == true),
-            born = getGameTime():getWorldAgeHours(), bornCoords = {x = args.x, y = args.y, z = args.z or 0}, health = 1, infection = 0,
+            born = getGameTime():getWorldAgeHours(), bornCoords = {x = at.x, y = at.y, z = at.z or 0}, health = 1, infection = 0,
             hostile = args.hostile == true, hostileP = args.hostileP == true, program = {name = args.program or "Civilian", stage = "Prepare"},
             occupation = args.occupation, loyal = args.loyal == true, permanent = args.permanent, voice = args.voice or 1 + ZombRand(3), key = args.key, crawler = args.crawler,
             rnd = {ZombRand(2), ZombRand(10), ZombRand(100), ZombRand(1000), ZombRand(10000)}, weapons = {}, clothing = {}, tint = {}, tasks = {},
             personality = {alcoholic = ZombRand(50) == 0, smoker = ZombRand(4) == 0, compulsiveCleaner = ZombRand(90) == 0, comicsCollector = ZombRand(80) == 0,
                 gameCollector = ZombRand(220) == 0, hottieCollector = ZombRand(100) == 0, toyCollector = ZombRand(220) == 0, videoCollector = ZombRand(220) == 0, underwearCollector = ZombRand(150) == 0}}
-        local x, y = args.x + (i > 1 and ZombRand(-2, 3) or 0), args.y + (i > 1 and ZombRand(-2, 3) or 0)
-        if create(id, brain, x, y, args.z) then
+        local x, y = at.x, at.y
+        if i > 1 and not points then x, y = x + ZombRand(-2, 3), y + ZombRand(-2, 3) end
+        if create(id, brain, x, y, at.z) then
             GetBanditClusterData(id)[id] = brain
             BWOLayer.known[id] = true
             touched[GetBanditCluster(id)] = true; last = id
@@ -243,7 +247,7 @@ Events.OnClientCommand.Add(function(module, command, player, args)
     if command == "Part" then BWOLayer.Part(args, player)
     elseif command == "Light" or command == "Stove" or command == "Take" then
         if tonumber(args.x) and tonumber(args.y) and BanditUtils.DistTo(player:getX(), player:getY(), args.x, args.y) < 120 then BWOLayer.DoWorld(command, args) end
-    elseif command == "Stats" then print("[BWO] player's game: " .. tostring(args.text)) end
+    elseif command == "Stats" then BWOCrowd.Report(player:getUsername(), args.fps, args.cap); print("[BWO] player's game: " .. tostring(args.text)) end
 end)
 
 local tick, tries = 0, 0

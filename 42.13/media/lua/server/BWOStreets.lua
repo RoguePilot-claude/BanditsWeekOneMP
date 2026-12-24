@@ -1,5 +1,6 @@
 require "BWOUtils"
 require "BWOWeek"
+require "BWOCrowd"
 
 -- Pedestrians around every player. The solo mod does this on the client for its one player;
 -- here the server does it, so that everybody sees the same people.
@@ -38,7 +39,7 @@ BWOStreets.Target = function(player, wa)
     local pop = nominal(wa) * density * HOURS[getGameTime():getHour()]
     -- the setting comes after the limit, otherwise it changes nothing in a busy town
     pop = math.min(pop, MAX_PER_PLAYER) * BWOWeek.Option("StreetsPopMultiplier", 0.6)
-    return math.min(math.floor(pop), MAX_PER_PLAYER)
+    return math.floor(math.min(pop, MAX_PER_PLAYER) * BWOCrowd.level)
 end
 
 -- street people that exist right now, and the zombie objects behind them
@@ -81,6 +82,7 @@ BWOStreets.Update = function(wa)
             if BanditUtils.DistTo(p.x, p.y, px, py) < NEAR then count = count + 1 end
         end
         local missing = math.min(BWOStreets.Target(player, wa) - count, MAX_PER_MINUTE)
+        if missing < 0 then BWOCrowd.Thin(people, players, player, -missing) end
         local tries = 0
         while missing > 0 and tries < 60 do
             tries = tries + 1

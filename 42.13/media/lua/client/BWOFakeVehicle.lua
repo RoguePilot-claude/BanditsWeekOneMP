@@ -111,11 +111,12 @@ local function putCopy(copy, square, gx, gy, gz, offX, offY, offZ)
 end
 
 -- pictures are only made for things that are on the screen
-local function isOnScreen(x, y, z)
+local function isOnScreen(x, y, z, edge)
+    edge = edge or 0
     local core = getCore()
     local zoom = core:getZoom(0)
     local sx, sy = isoToScreenX(0, x, y, z), isoToScreenY(0, x, y, z)
-    return sx > 0 and sy > 0 and sx < core:getScreenWidth() and sy < core:getScreenHeight(), zoom
+    return sx > -edge and sy > -edge and sx < core:getScreenWidth() + edge and sy < core:getScreenHeight() + edge, zoom
 end
 
 local function angleBetween(a, b)
@@ -319,6 +320,20 @@ local function onServerCommand(module, command, args)
 end
 
 ------------------------------------------------
+-- Headlights. Every new light makes the game work out the light of the whole screen again, so they
+-- are only there in the dark, for cars near the screen, and all change at the same moment.
+------------------------------------------------
+local LIGHT_MS, LIGHT_LIFE = 300, 14        -- the life is in 1/30 s, a little longer than the pause
+local lightsAt = 0
+
+local function headlights(vehicle)
+    for _, light in ipairs({{5, 6}, {13, 11}}) do
+        local x, y, z = getFrontPosition(vehicle, light[1])
+        getCell():addLamppost(IsoLightSource.new(x, y, z, LIGHT_COLOR.r, LIGHT_COLOR.g, LIGHT_COLOR.b, light[2], LIGHT_LIFE))
+    end
+end
+
+------------------------------------------------
 -- Every frame
 ------------------------------------------------
 local last
@@ -330,7 +345,9 @@ local function hitPeople(vehicle, player)
         if math.abs(light.x - vehicle.x) < 6 and math.abs(light.y - vehicle.y) < 6 and light.z < 1 and inBoundary(body, vehicle, light.x, light.y) then
             local chr = BanditZombie.GetInstanceById(id)
             -- one client owns each NPC; only that one does the damage
-            if chr and chr:isAlive() and BanditUtils.IsController(chr) and chr:getActionStateName() ~= "hitreaction" then
+            vehicle.hits = vehicle.hits or {}
+            if chr and (vehicle.hits[id] or 0) < getTimestampMs() and chr:isAlive() and BanditUtils.IsController(chr) and chr:getActionStateName() ~= "hitreaction" then
+                vehicle.hits[id] = getTimestampMs() + 1500
                 if vehicle.speed > 6 then
                     chr:Hit(BanditCompatibility.InstanceItem("Base.AssaultRifle"), getCell():getFakeZombieForHit(), floor(vehicle.speed * 0.1), false, 1, false)
                     playSoundVehicle(vehicle, "VehicleHitCharacter")
@@ -362,10 +379,11 @@ local function onTick()
     local player = getSpecificPlayer(0)
     local graph = BWOUtils.GetDriveGraph()
     if not player or not graph then return end
-    local cell = getCell()
     local px, py = player:getX(), player:getY()
+    local lit = now - lightsAt >= LIGHT_MS and getClimateManager():getNightStrength() > 0.35
+    if lit then lightsAt = now end
 
-    for _, vehicle in ipairs(BWOFakeVehicle.tab) do
+    for n, vehicle in ipairs(BWOFakeVehicle.tab) do
         -- stop for this player at once, without waiting for the server
         local blocked = vehicle.blocked or (not player:getVehicle() and BWOTraffic.InFront(vehicle, px, py, 0.4, 6))
         if blocked then
@@ -383,17 +401,18 @@ local function onTick()
 
         local dx, dy = px - vehicle.x, py - vehicle.y
         local close = dx * dx + dy * dy < PLAYER_CLOSE_DISTANCE * PLAYER_CLOSE_DISTANCE
-        for _, part in pairs(vehicle.parts) do
-            if close then updatePart(part, vehicle) else removePart(part, vehicle) end
-        end
-        if close then
-            redraw(vehicle, getTimestampMs())
-            for i = 1, 4 do
-                local lx, ly, lz = getFrontPosition(vehicle, i * i + 2)
-                cell:addLamppost(IsoLightSource.new(lx, ly, lz, LIGHT_COLOR.r, LIGHT_COLOR.g, LIGHT_COLOR.b, i * i, 1))
+        local near = close and isOnScreen(vehicle.x, vehicle.y, vehicle.z, 500)
+        -- a car that nobody sees only has to be about right
+        if not close or near or (ticks + n) % 15 == 0 then
+            for _, part in pairs(vehicle.parts) do
+                if close then updatePart(part, vehicle) else removePart(part, vehicle) end
             end
-            hitPeople(vehicle, player)
         end
+        if near then
+            redraw(vehicle, now)
+            if lit then headlights(vehicle) end
+        end
+        if close and (ticks + n) % 3 == 0 then hitPeople(vehicle, player) end
     end
 end
 

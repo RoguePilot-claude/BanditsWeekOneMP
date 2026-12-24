@@ -57,22 +57,29 @@ BWOWeekServer.LimitZombies = function()
     return removed
 end
 
--- the outbreak: civilians get a full infection, which makes their client turn them
+-- the outbreak: a civilian falls dead and gets up again as a zombie. A-Life raises everybody who was
+-- infected when they died; remoteKill also tells the player's game that moves this body
+local function infect(zombie)
+    local L = ProjectALife
+    zombie:getModData().ProjectALifeTurnAtHours = L.ShellSimulation.worldHours()
+    L.ShellSimulation.setHealth(zombie, 0)
+    L.AIFence.remoteKill(zombie, zombie, "bwo_outbreak")
+    return true
+end
+
 BWOWeekServer.TurnCivilians = function(wa)
     local chance = BWOWeek.TurnChance(wa)
     if chance <= 0 then return 0 end
     local turned = 0
-    for c = 0, BanditClusterCount - 1 do
-        local dirty = false
-        for _, brain in pairs(BanditClusters[c]) do
-            local program = brain.program and brain.program.name
-            if program and BWOWeek.CivilianPrograms[program] and (brain.infection or 0) < 100 and ZombRandFloat(0, 100) < chance then
-                brain.infection = 100
-                dirty = true
-                turned = turned + 1
-            end
+    for _, p in ipairs(BWOLayer.People()) do
+        local brain = p.brain
+        local program = brain.program and brain.program.name
+        -- followers are safe, also the ones told to wait
+        if p.zombie and program and BWOWeek.CivilianPrograms[program] and not brain.masterName and (brain.infection or 0) < 100 and ZombRandFloat(0, 100) < chance then
+            local ok, done = pcall(infect, p.zombie)
+            if not ok then print("[BWO][ERR] turning: " .. tostring(done)) end
+            if ok then brain.infection = 100; turned = turned + 1 end
         end
-        if dirty then TransmitBanditClusterExpicit(c) end
     end
     return turned
 end
@@ -187,6 +194,7 @@ BWOWeekServer.Minute = function()
         print("[BWO] hour " .. wa .. ", zombie limit " .. tostring(BWOWeek.ZombieMax(wa)))
     end
     BWOWeekServer.TurnCivilians(wa)
+    BWOCrowd.Minute()
     BWOPlaceEvents.Process()
     BWOStreets.Update(wa)
     BWOInhabitants.Update(wa)

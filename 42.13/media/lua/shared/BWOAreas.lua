@@ -404,6 +404,7 @@ BWOAreas.ExtendData = function()
 end
 
 BWOAreas.PrintResidentialPopulationStats = function()
+    if not BWOAreas.debug then return end      -- over 400 lines in the log each time
     local totalResidentialAreas = 0
     local totalPopulation = 0
     local totalUnemployed = 0

@@ -171,7 +171,7 @@ end
 -- params: pid, x, y, cnt
 BWOServerEvents.HordeBatch = function(params)
     if not params.x or not params.y then return end
-    if getCell():getZombieList():size() > 700 then return end -- more than this only slows the server down
+    if getCell():getZombieList():size() > 350 then return end -- more than this only slows everybody down
     local player = BWOUtils.GetPlayerById(params.pid)
     local outfits = {"Generic01", "Generic02", "Generic03", "Generic04", "Generic05", "Classy", "Student", "Student", "Teacher", "Police", "Young", "Tourist"}
     for _ = 1, params.cnt or 10 do
