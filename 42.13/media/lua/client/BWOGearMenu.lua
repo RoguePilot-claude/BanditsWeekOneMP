@@ -54,7 +54,7 @@ BWOGearMenu.Fill = function(player, context, menu, brain)
     local lists = {{name = "Give weapon", items = {}}, {name = "Give clothes or bag", items = {}}}
     local found = ArrayList.new()
     player:getInventory():getAllEvalRecurse(function(item)
-        if item:isEquipped() or item:isFavorite() or item:isBroken() then return false end
+        if item:isEquipped() or item:getAttachedSlot() > -1 or item:isFavorite() or item:isBroken() then return false end
         return instanceof(item, "HandWeapon") or item:getClothingItem() ~= nil or (instanceof(item, "InventoryContainer") and item:canBeEquipped() ~= nil)
     end, found)
     for i = 0, found:size() - 1 do

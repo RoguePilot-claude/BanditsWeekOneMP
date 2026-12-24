@@ -123,6 +123,7 @@ end
 BWOTalk.Leave = function(player, id)
     local bandit, brain = alive(id)
     if not bandit then return end
+    if brain.buddy then sendClientCommand(player, "BWOBuddy", "Unset", {id = id}) end
     brain.master, brain.masterName, brain.home = false, false, false
     setProgram(bandit, brain, "Walker")
     BWOTalk.Reply(bandit, brain, pick({"Fine, I thought you needed me!", "Okay. Take care."}))
@@ -182,6 +183,7 @@ local function onMenu(playerNum, context, worldobjects, test)
         if program == "StayPut" then menu:addOption("Follow me", player, BWOTalk.Follow, id)
         else menu:addOption("Wait here", player, BWOTalk.Stay, id) end
         BWOGearMenu.Fill(player, context, menu, brain)
+        BWOBuddyMenu.Fill(player, menu, brain, bandit)
         menu:addOption("Go your own way", player, BWOTalk.Leave, id)
     elseif program == "Active" then
         menu:addOption("Sorry about that", player, BWOTalk.Apologise, id)

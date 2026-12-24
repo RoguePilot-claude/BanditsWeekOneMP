@@ -7,7 +7,7 @@ BWOTrafficServer.cars = {}
 BWOTrafficServer.sent = 0
 
 local SHOW = 120                    -- players hear about cars this close
-local SPAWN_MIN, SPAWN_MAX, FORGET = 85, 600, 750
+local SPAWN_MIN, SPAWN_MAX, FORGET = 85, 350, 450
 local STUCK = 40                    -- seconds before a blocked car goes away
 
 local lastId, last, lastLook, lastSend, lastSpawn = 0, nil, 0, 0, 0

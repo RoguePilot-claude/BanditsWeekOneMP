@@ -5,7 +5,7 @@ BWOFollowers.MAX = 24           -- people one player can keep, those who wait at
 
 -- What the Bandits mod forgets when it brings somebody back after the area was unloaded.
 local KEEP = {"master", "masterName", "joined", "home", "weapons", "clothing", "tint", "bag", "loot", "inventory",
-    "personality", "infection", "exp", "calmProgram", "gearCondition"}
+    "personality", "infection", "exp", "calmProgram", "gearCondition", "buddy"}
 
 local restore
 local function restoreAll(player, old)
@@ -28,7 +28,7 @@ local function prune()
     local byMaster = {}
     for c = 0, BanditClusterCount - 1 do
         for id, brain in pairs(BanditClusters[c]) do
-            if brain.masterName and not brain.recycle and not brain.loyal then
+            if brain.masterName and not brain.recycle and not brain.loyal and not brain.buddy then
                 byMaster[brain.masterName] = byMaster[brain.masterName] or {}
                 table.insert(byMaster[brain.masterName], {c = c, id = id, brain = brain, joined = brain.joined or 0})
             end
