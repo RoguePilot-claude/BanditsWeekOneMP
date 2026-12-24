@@ -198,6 +198,14 @@ function BWOLayer.DoWorld(what, a)
         if what == "Light" and instanceof(o, "IsoLightSwitch") then o:setActive(a.active == true)
         elseif what == "Stove" and instanceof(o, "IsoStove") then
             if o:Activated() ~= (a.active == true) then o:Toggle(); o:sendObjectChange("isActivated") end
+        elseif what == "Take" and type(a.itemType) == "string" then
+            local container = o:getContainer()
+            local item = container and container:getFirstType(a.itemType)
+            if item then
+                container:Remove(item)
+                sendRemoveItemFromContainer(container, item)
+                return
+            end
         end
     end
 end
@@ -215,7 +223,7 @@ Events.OnClientCommand.Add(function(module, command, player, args)
     if module ~= "BWOLayer" or type(args) ~= "table" then return end
     if command == "Part" then BWOLayer.Part(args, player)
     elseif command == "Light" or command == "Stove" or command == "Take" then
-        if args.x and BanditUtils.DistTo(player:getX(), player:getY(), args.x, args.y) < 120 then BWOLayer.DoWorld(command, args) end
+        if tonumber(args.x) and tonumber(args.y) and BanditUtils.DistTo(player:getX(), player:getY(), args.x, args.y) < 120 then BWOLayer.DoWorld(command, args) end
     elseif command == "Stats" then print("[BWO] player's game: " .. tostring(args.text)) end
 end)
 

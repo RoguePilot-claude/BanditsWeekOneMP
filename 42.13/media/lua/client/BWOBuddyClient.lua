@@ -26,6 +26,6 @@ BWOBuddyMenu.Fill = function(player, menu, brain, bandit)
     if brain.buddy then menu:addOption("Stop being my companion", player, send, "Unset", id)
     else
         menu:addOption("Be my companion (can't die)", player, send, "Set", id)
-        menu:addOption("Bandage wounds", player, send, "Treat", id)
     end
+    menu:addOption("Bandage wounds", player, send, "Treat", id)
 end
