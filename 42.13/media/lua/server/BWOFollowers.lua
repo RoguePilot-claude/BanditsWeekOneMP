@@ -2,7 +2,7 @@ require "BWOUtils"
 -- Followers in the A-Life version. Following, waiting, riding in cars and being remembered are done by A-Life's
 -- own companions; this file ties our brains and menus to them.
 BWOFollowers = BWOFollowers or {}
-BWOFollowers.MAX = 24           -- people one player can keep, those who wait at home included
+BWOFollowers.MAX = 40           -- people one player can keep, those who wait at home included
 local TRY = 30                  -- seconds to walk up to the leader before we give up
 
 local function uidOf(id) return "bwo:" .. id end
@@ -34,10 +34,16 @@ function BWOFollowers.Settle(id)
     if not player then return false end
     if not entry then
         -- every refusal is shown to the player, so do not ask before they can join
-        local shell = C.shellOf(uidOf(id))
-        if not shell or C.flatDistance(shell, player) > C.settings.recruitReach then return false end
+        local shell, reach = C.shellOf(uidOf(id)), C.settings.recruitReach
+        -- a partner or a crew that came for the player joins from where they appear and then walks up by itself
+        local far = brain.led and 70 or reach
+        if not shell or C.flatDistance(shell, player) > far then return false end
+        if brain.led and #C.roster(C.playerKey(player)) >= BWOFollowers.MAX then return false end
         ProjectALife.CompanionRules.maxPerPlayer = BWOFollowers.MAX
-        C.recruit(player, uidOf(id), {open = true})
+        C.settings.recruitReach = far
+        local ok, err = pcall(C.recruit, player, uidOf(id), {open = true})
+        C.settings.recruitReach = reach
+        if not ok then print("[BWO][ERR] recruit: " .. tostring(err)) end
         entry = BWOFollowers.Entry(id)
         if not entry then return false end
         brain.led, brain.apart = true, nil
