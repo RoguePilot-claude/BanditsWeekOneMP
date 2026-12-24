@@ -19,7 +19,7 @@ BanditClusterCount = 32
 BanditClusters = BanditClusters or {}
 for c = 0, BanditClusterCount - 1 do BanditClusters[c] = BanditClusters[c] or {} end
 local misc = {Queue = {}}
-local LOCAL = {tasks = true, stationary = true, lying = true, stuck = true, saidUntil = true}      -- belongs to the machine that runs the person
+local LOCAL = {tasks = true, stationary = true, lying = true, held = true, stuck = true, saidUntil = true}      -- belongs to the machine that runs the person
 
 function GetBanditCluster(id) return math.abs(math.floor(id or 0)) % BanditClusterCount end
 function GetBanditClusterData(id) return BanditClusters[GetBanditCluster(id)] end

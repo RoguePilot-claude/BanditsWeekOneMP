@@ -7,7 +7,7 @@ local TRY = 30                  -- seconds to walk up to the leader before we gi
 
 local function uidOf(id) return "bwo:" .. id end
 local function brainOf(id) return id and GetBanditClusterData(id)[id] end
-BWOFollowers.wishes = {}
+BWOFollowers.wishes, BWOFollowers.died = {}, {}
 
 function BWOFollowers.Entry(id)
     local actor = ProjectALife.ActorRegistry.peek(uidOf(id))
@@ -37,7 +37,7 @@ function BWOFollowers.Settle(id)
         C.recruit(player, uidOf(id), {open = true})
         entry = BWOFollowers.Entry(id)
         if not entry then return false end
-        brain.led = true
+        brain.led, brain.apart = true, nil
         if BWOGear.Learn then BWOGear.Learn(brain) end
     end
     local order = (brain.program.name == "StayPut" or brain.down) and "hold" or "follow"
@@ -52,6 +52,7 @@ function BWOFollowers.Update()
     local now = getTimestampMs()
     if now - lastCheck < 400 then return end
     lastCheck = now
+    for _, p in ipairs(BWOUtils.GetAllPlayers()) do if p:isDead() then BWOFollowers.died[p:getUsername()] = true end end
     for id, wish in pairs(BWOFollowers.wishes) do
         local ok, done = pcall(BWOFollowers.Settle, id)
         if not ok then print("[BWO][ERR] follower " .. id .. ": " .. tostring(done)) end
@@ -78,13 +79,28 @@ local function onMinute()
                 brain.master = master
                 sendServerCommand("BWOLayer", "Part", {id = id, master = master})
             end
-            -- A-Life lets people go when their leader dies; they join again when the leader is back
-            if master and brain.led and not BWOFollowers.wishes[id] and not BWOFollowers.Entry(id) then
-                local leader = playerNamed(brain.masterName)
-                if leader and leader:isAlive() then BWOFollowers.Changed(id, leader, true) end
+            if brain.masterName and brain.led and not BWOFollowers.wishes[id] then
+                local leader, entry = playerNamed(brain.masterName), BWOFollowers.Entry(id)
+                if not leader or leader:isDead() or BWOFollowers.died[brain.masterName] then brain.apart = true end
+                if leader and leader:isAlive() then
+                    local order = (brain.program.name == "StayPut" or brain.down) and "hold" or "follow"
+                    if entry then
+                        -- they got up, or were let off, while the leader was away
+                        if entry.state and entry.state.order ~= order then BWOFollowers.Changed(id, leader, true) end
+                    elseif brain.apart then
+                        -- A-Life lets people go when their leader dies; they join again
+                        BWOFollowers.Changed(id, leader, true)
+                    else
+                        -- they left by themselves, or were sent away
+                        if brain.buddy then BWOBuddy.Unset(brain.masterName) end
+                        brain.led, brain.master, brain.masterName, brain.program = nil, false, false, {name = "Walker", stage = "Prepare"}
+                        sendServerCommand("BWOLayer", "Part", {id = id, master = false, masterName = false, program = brain.program})
+                    end
+                end
             end
         end
     end
+    BWOFollowers.died = {}
 end
 
 local function onClientCommand(module, command, player, args)

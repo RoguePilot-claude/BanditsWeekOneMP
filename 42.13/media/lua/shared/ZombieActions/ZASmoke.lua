@@ -2,9 +2,6 @@ ZombieActions = ZombieActions or {}
 
 ZombieActions.Smoke = {}
 ZombieActions.Smoke.onStart = function(zombie, task)
-    local fakeItem = BanditCompatibility.InstanceItem("Bandits.Cigarette")
-    zombie:setSecondaryHandItem(fakeItem)
-
     return true
 end
 
@@ -33,6 +30,5 @@ ZombieActions.Smoke.onWorking = function(zombie, task)
 end
 
 ZombieActions.Smoke.onComplete = function(zombie, task)
-    zombie:setSecondaryHandItem(nil)
     return true
 end

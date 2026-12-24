@@ -9,7 +9,9 @@ ZombieActions.PushUp.onWorking = function(zombie, task)
     
     if not task.stage then task.stage = 1 end
     
-    if not zombie:isBumped() then
+    -- the loops have no end of their own: every step lasts a moment
+    if getTimestampMs() >= (task.nextAt or 0) then
+        task.nextAt = getTimestampMs() + 1500
         if task.stage == 1 then
             BWOEngine.Pose(zombie, "PushUpIn", task)
         elseif task.stage < 17 then

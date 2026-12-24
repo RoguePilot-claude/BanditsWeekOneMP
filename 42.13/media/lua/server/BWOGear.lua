@@ -2,6 +2,7 @@ require "BWOFollowers"
 -- Followers wear and use what their leader gives them, and give it back. In the A-Life version these are the real items:
 -- they sit in the follower's own bag, so parts, rounds and wear stay as they are.
 BWOGear = BWOGear or {}
+BWOGear.gaveAt = {}
 local RANGE, ENOUGH, CARTON = 6, 300, 12
 local BOXES = {{"Bullets9mmBox", 50}, {"Bullets45Box", 50}, {"Bullets38Box", 50}, {"Bullets357Box", 50}, {"ShotgunShellsBox", 25},
     {"MarzGuns.9x19_Box", 50}, {"MarzGuns.45_Box", 50}, {"MarzGuns.38_Box", 50}, {"MarzGuns.357_Box", 50},
@@ -159,10 +160,21 @@ local function giveAmmo(player, shell, brain)
                     end
                 end
             end
-            if spare > 0 then ProjectALife.Weapons.addReserve(shell, slot, spare); added[slot] = spare; total = total + spare end
+            if spare > 0 then ProjectALife.Weapons.addReserve(shell, slot, spare); BWOGear.gaveAt[brain.id] = getTimestamp(); added[slot] = spare; total = total + spare end
         end
     end
     return total, added
+end
+
+-- the game that moves the follower knows how many rounds were fired; it can only lower our count
+function BWOGear.Rounds(args)
+    local shell = args.id and ProjectALife.Companions.shellOf("bwo:" .. tostring(args.id))
+    if not shell or getTimestamp() - (BWOGear.gaveAt[args.id] or 0) < 8 then return end
+    local data = shell:getModData()
+    for name, key in pairs({primary = "ProjectALifePrimaryAmmoUnits", secondary = "ProjectALifeSecondaryAmmoUnits"}) do
+        local left = tonumber(args[name])
+        if left and left >= 0 and left < (tonumber(data[key]) or 0) then data[key] = math.floor(left) end
+    end
 end
 
 function BWOGear.Command(command, player, args)
@@ -192,7 +204,8 @@ end
 
 if isServer() then
     Events.OnClientCommand.Add(function(module, command, player, args)
-        if module == "BWOGear" and type(args) == "table" then BWOGear.Command(command, player, args) end
+        if module == "BWOGear" and command == "Rounds" and type(args) == "table" then BWOGear.Rounds(args)
+        elseif module == "BWOGear" and type(args) == "table" then BWOGear.Command(command, player, args) end
     end)
     -- a new body (after a restart, or coming back from far away) has the gifts in the bag: put them on again
     if Events.ProjectALife_NpcSpawned then

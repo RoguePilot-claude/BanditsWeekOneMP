@@ -154,6 +154,15 @@ local function interrupted(zombie)
     return data.ProjectALifeBehaviorIntent ~= nil and data.ProjectALifeBehaviorIntent ~= "bwo_task" and data.ProjectALifeBehaviorIntent ~= "bwo_wait"
 end
 
+-- whatever A-Life has them doing ends: the walk, the fight, the plan
+function E.StopAll(zombie, data, now)
+    local uid, P = data.ProjectALifeUID, ProjectALife
+    pcall(function() P.Movement.stop(zombie) end)
+    pcall(function() P.ActionLedger.cancelActor(uid, data.ProjectALifeGeneration, "bwo_down") end)
+    pcall(function() P.DecisionLoop.states[uid] = {kind = "idle", intent = "bwo_down", cooldownUntilMs = now + 1500} end)
+    pcall(function() P.AIFence.untarget(zombie) end)
+end
+
 -- somebody knocked down takes no new decisions: A-Life treats them like a badly hurt person
 local lastDown = 0
 Events.OnTick.Add(function()
@@ -166,12 +175,14 @@ Events.OnTick.Add(function()
             local data = zombie:getModData()
             if one.brain.down then
                 one.brain.held = true
-                if ProjectALife.Movement and ProjectALife.Movement.stop and not one.brain.lying then pcall(ProjectALife.Movement.stop, zombie) end
+                if not one.brain.lying then E.StopAll(zombie, data, now) end
                 E.LieDown(zombie, one.brain)
-                data.ProjectALifeInjuryHoldUntilMs = now + 1500
+                data.ProjectALifeInjuryHoldUntilMs, data.ProjectALifeDownedUntilMs = now + 1500, now + 1500
             else
-                one.brain.held, one.brain.lying, data.ProjectALifeInjuryHoldUntilMs = nil, nil, nil
+                one.brain.held, one.brain.lying = nil, nil
+                data.ProjectALifeInjuryHoldUntilMs, data.ProjectALifeDownedUntilMs = nil, nil
                 ProjectALife.Animations.clear(zombie)
+                ProjectALife.Animations.apply(zombie, "get_up_back", true, 1500)
             end
         end
     end
@@ -183,7 +194,7 @@ Events.OnTick.Add(function()
         local zombie, task = run.zombie, run.task
         local dt = now - run.last
         if not zombie:isAlive() or not zombie:getSquare() then E.running[id] = nil
-        elseif not BanditUtils.IsController(zombie) then E.running[id] = nil      -- another player's game moves them now
+        elseif not BanditUtils.IsController(zombie) then E.running[id] = nil; run.brain.tasks = {}      -- another player's game moves them now
         elseif (run.seen or now - run.started > 600) and interrupted(zombie) then finish(zombie, id, false)
         else
             run.last = now
@@ -224,7 +235,7 @@ end
 function E.LieDown(zombie, brain)
     local now = getTimestampMs()
     if not brain.lying then brain.lying = now; finishAll(zombie, brain); E.Play(zombie, "Faint", 2500)
-    elseif now - brain.lying > 2400 then E.Play(zombie, "Sleep", 60000) end
+    elseif now - brain.lying > 2400 then E.Play(zombie, "Sleep", 200000) end
 end
 
 -- a companion who was knocked down lies there, whatever else is going on

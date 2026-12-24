@@ -95,3 +95,22 @@ local function onServerCommand(module, command, args)
 end
 
 Events.OnServerCommand.Add(onServerCommand)
+
+-- followers this game moves: tell the server how many rounds are left
+local told, lastTold = {}, 0
+Events.OnTick.Add(function()
+    local now = getTimestampMs()
+    if now - lastTold < 4000 or not isClient() then return end
+    lastTold = now
+    for id, one in pairs(BanditZombie.CacheLightB) do
+        local body = one.brain and one.brain.masterName and BanditZombie.Cache[id]
+        if body and BanditUtils.IsController(body) then
+            local data = body:getModData()
+            local a, b = tonumber(data.ProjectALifePrimaryAmmoUnits) or 0, tonumber(data.ProjectALifeSecondaryAmmoUnits) or 0
+            if told[id] ~= a .. "/" .. b then
+                told[id] = a .. "/" .. b
+                sendClientCommand(getPlayer(), "BWOGear", "Rounds", {id = id, primary = a, secondary = b})
+            end
+        end
+    end
+end)
