@@ -49,7 +49,7 @@ local function spawn(graph, players)
             BWOTraffic.Extend(car, graph, 6)
             local to = graph[car.route[2] or ""]
             if to then
-                car.rot = math.atan2(to.y - node.y, to.x - node.x) % (math.pi * 2)
+                car.rot = BWOTraffic.Wrap(math.atan2(to.y - node.y, to.x - node.x), math.pi * 2)
                 table.insert(BWOTrafficServer.cars, car)
                 return
             end

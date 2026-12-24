@@ -1,3 +1,4 @@
+require "AABWOTime"
 -- Looks through every square that loads for things that only exist on clients: traffic lights (the server
 -- swaps the tiles) and cash machines. Hundreds of squares can load in one frame, so they wait in a line.
 local PER_TICK = 150
@@ -33,5 +34,5 @@ end
 
 if isClient() then
     Events.LoadGridsquare.Add(function(square) last = last + 1; line[last] = square end)
-    Events.OnTick.Add(onTick)
+    Events.OnTick.Add(BWOTime.Wrap("squareclient", onTick))
 end

@@ -1,3 +1,4 @@
+require "AABWOTime"
 BWOPlayer = BWOPlayer or {}
 
 local function everyOneMinute(player)
@@ -83,4 +84,4 @@ local function playerProximity(player)
 end
 
 Events.OnPlayerUpdate.Remove(playerProximity)
-Events.OnPlayerUpdate.Add(playerProximity)
+Events.OnPlayerUpdate.Add(BWOTime.Wrap("player", playerProximity))

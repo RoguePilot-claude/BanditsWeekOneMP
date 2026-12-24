@@ -5,7 +5,7 @@ require "BWOUtils"
 BWOCrowd = BWOCrowd or {}
 BWOCrowd.level = 0.75        -- share of the normal number of people
 
-local LOW, GOOD = 0.7, 0.9   -- share of the frames that this player's game could show
+local LOW, GOOD = 0.8, 0.95  -- share of the frames that this player's game could show
 local LEAST, MOST = 0.35, 1
 local UNSEEN = 50            -- tiles; only people this far from every player are taken away
 local PER_MINUTE = 6

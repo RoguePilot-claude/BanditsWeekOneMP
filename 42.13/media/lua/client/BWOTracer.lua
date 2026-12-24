@@ -1,3 +1,4 @@
+require "AABWOTime"
 -- Tracer fire of jets and helicopters: short bright lines that fly on for a moment. Only to look at;
 -- the damage is done by the server.
 BWOTracer = BWOTracer or {}
@@ -36,11 +37,11 @@ local function draw()
 end
 
 local failed = false
-Events.OnPreUIDraw.Add(function()
+Events.OnPreUIDraw.Add(BWOTime.Wrap("tracer", function()
     if failed then return end
     local ok, err = pcall(draw)
     if not ok then
         failed = true
         print("[BWO][ERR] tracer: " .. tostring(err))
     end
-end)
+end))

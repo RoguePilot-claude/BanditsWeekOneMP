@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOWeek"
 
 -- Sounds of the world, from the solo mod: music in shops and restaurants while there is power,
@@ -78,4 +79,4 @@ local function onPlayerUpdate(player)
     if tick % 8 == 0 then radiation(player) end
     if tick % 60 == 0 then places(player) end
 end
-Events.OnPlayerUpdate.Add(onPlayerUpdate)
+Events.OnPlayerUpdate.Add(BWOTime.Wrap("ambience", onPlayerUpdate))

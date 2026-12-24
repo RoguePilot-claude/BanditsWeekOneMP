@@ -1,3 +1,4 @@
+require "AABWOTime"
 -- Our own music (plane crash, the end): fades in while the game's music fades out, and back again afterwards.
 -- Follows the player's music volume, and never changes the setting itself.
 BWOMusic = BWOMusic or {}
@@ -18,7 +19,7 @@ BWOMusic.Play = function(sound)
     current = {emitter = emitter, id = id, level = 0}
 end
 
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("music", function()
     if not current then return end
     local now = getTimestampMs()
     if now - lastStep < 250 then return end
@@ -34,7 +35,7 @@ Events.OnTick.Add(function()
         getSoundManager():setMusicVolume((1 - current.level) * full)
         if current.level == 0 then current = nil end
     end
-end)
+end))
 
 -- leaving in the middle must not leave the menu without music
 local function restore()

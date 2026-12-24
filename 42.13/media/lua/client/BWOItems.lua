@@ -1,3 +1,4 @@
+require "AABWOTime"
 BWOItems = BWOItems or {}
 
 BWOItems.dirty = {}
@@ -187,4 +188,4 @@ end
 
 
 Events.OnTick.Remove(onTick)
-Events.OnTick.Add(onTick)
+Events.OnTick.Add(BWOTime.Wrap("items", onTick))

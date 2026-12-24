@@ -28,7 +28,7 @@ Events.OnTick.Add(function()
     local people, s = 0, BWOEngine.stats
     for _ in pairs(BanditZombie.CacheLightB) do people = people + 1 end
     local cars, bodies = BWOFakeVehicle and #BWOFakeVehicle.tab or 0, getCell():getZombieList():size()
-    local text = "fps " .. tostring(fps) .. " longest " .. longest .. " over50 " .. over50 .. " over100 " .. over100 .. " cars " .. cars .. " drawn " .. (BWOFakeVehicle and BWOFakeVehicle.drawn or 0) .. " bodies " .. bodies .. " people " .. people .. " asked " .. s.asked .. " walks " .. s.moves .. " refused " .. s.refused .. " tasks " .. s.tasks .. " errors " .. s.errors .. " anim refused " .. tostring(s.animRefused) .. " " .. tostring(s.animWhy)
+    local text = "fps " .. tostring(fps) .. " longest " .. longest .. " over50 " .. over50 .. " over100 " .. over100 .. " cars " .. cars .. " drawn " .. (BWOFakeVehicle and BWOFakeVehicle.drawn or 0) .. " bodies " .. bodies .. " people " .. people .. " asked " .. s.asked .. " walks " .. s.moves .. " refused " .. s.refused .. " tasks " .. s.tasks .. " errors " .. s.errors .. " anim refused " .. tostring(s.animRefused) .. " " .. tostring(s.animWhy) .. " | ms:" .. BWOTime.Text()
     longest, over50, over100 = 0, 0, 0
     if BWOFakeVehicle then BWOFakeVehicle.drawn = 0 end
     print("[BWO] " .. text)

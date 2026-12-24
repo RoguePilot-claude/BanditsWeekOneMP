@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOClientEvents"
 require "BWOWeek"
 require "BWOScenes"
@@ -105,5 +106,5 @@ end
 Events.EveryOneMinute.Remove(everyOneMinute)
 Events.EveryOneMinute.Add(everyOneMinute)
 Events.OnPlayerUpdate.Remove(fallout)
-Events.OnPlayerUpdate.Add(fallout)
+Events.OnPlayerUpdate.Add(BWOTime.Wrap("weekclient", fallout))
 

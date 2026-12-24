@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOWeek"
 require "BWOObjects"
 
@@ -59,11 +60,11 @@ local function lookForBodies()
     column = column + COLUMNS
     if column > REACH then bodies, found, column = found, {}, -REACH end
 end
-Events.OnTick.Add(function(ticks)
+Events.OnTick.Add(BWOTime.Wrap("scenes", function(ticks)
     if ticks % 20 ~= 0 or hour() >= 78 then return end
     local ok, err = pcall(lookForBodies)
     if not ok then column = -REACH; print("[BWO][ERR] bodies: " .. tostring(err)) end
-end)
+end))
 
 -- a place around the scene, on the side the person comes from
 local function walkUp(bandit, at, dist, stop, walk)

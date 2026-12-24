@@ -22,8 +22,13 @@ local ACCELERATE, BRAKE = 15, 103   -- units of speed per second
 local TURN_SPEED, SLOW_AT = 15, 10
 local PI, TWO_PI = math.pi, math.pi * 2
 
+-- the game's % keeps the minus sign (-89 % 360 is -89), so angles are wrapped with floor
+BWOTraffic.Wrap = function(a, full)
+    return a - math.floor(a / full) * full
+end
+
 BWOTraffic.Angle = function(a)
-    return (a + PI) % TWO_PI - PI
+    return BWOTraffic.Wrap(a + PI, TWO_PI) - PI
 end
 
 -- the next junction: not back where the car came from, and forwards if there is a choice
@@ -76,7 +81,7 @@ local function step(car, graph, dt, blocked)
     if car.speed < wanted then car.speed = math.min(wanted, car.speed + ACCELERATE * dt)
     else car.speed = math.max(wanted, car.speed - BRAKE * dt) end
     local move = car.speed * TILES * dt
-    car.rot = (car.rot + move / BWOTraffic.WHEELBASE * math.tan(steer)) % TWO_PI
+    car.rot = BWOTraffic.Wrap(car.rot + move / BWOTraffic.WHEELBASE * math.tan(steer), TWO_PI)
     car.x = car.x + move * math.cos(car.rot)
     car.y = car.y + move * math.sin(car.rot)
 end
@@ -130,7 +135,7 @@ BWOTraffic.Show = function(car, graph, dt, blocked)
         car.ox, car.oy = car.ox * keep, car.oy * keep
     end
     car.orot = car.orot * (1 - math.min(1, way * 0.5))
-    car.x, car.y, car.rot = real.x + car.ox, real.y + car.oy, (real.rot + car.orot) % TWO_PI
+    car.x, car.y, car.rot = real.x + car.ox, real.y + car.oy, BWOTraffic.Wrap(real.rot + car.orot, TWO_PI)
     car.speed, car.steer, car.index = real.speed, real.steer, real.index
 end
 

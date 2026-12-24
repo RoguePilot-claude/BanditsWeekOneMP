@@ -1,3 +1,4 @@
+require "AABWOTime"
 -- Icons that show where something is going on: over the place itself, or at the edge of the screen in its direction.
 BWOMarkers = BWOMarkers or {}
 
@@ -46,8 +47,8 @@ local function draw()
 end
 
 local failed = false
-Events.OnPreUIDraw.Add(function()
+Events.OnPreUIDraw.Add(BWOTime.Wrap("markers", function()
     if failed or #list == 0 then return end
     local ok, err = pcall(draw)
     if not ok then failed = true; print("[BWO][ERR] markers: " .. tostring(err)) end
-end)
+end))

@@ -1,3 +1,4 @@
+require "AABWOTime"
 -- The game counts every NPC in sight as a zombie, which fills the panic meter in a peaceful street.
 -- Panic only rises when there is a real zombie or an attacker to see.
 local NORMAL = 7
@@ -37,4 +38,4 @@ local function onPlayerUpdate(player)
     end
 end
 
-Events.OnPlayerUpdate.Add(onPlayerUpdate)
+Events.OnPlayerUpdate.Add(BWOTime.Wrap("calm", onPlayerUpdate))

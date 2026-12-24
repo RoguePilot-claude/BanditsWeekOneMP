@@ -1,3 +1,4 @@
+require "AABWOTime"
 BWORadio = BWORadio or {}
 BWORadio.tick = 0
 BWORadio.cache = {}
@@ -159,4 +160,4 @@ local function onTick()
 end
 
 Events.OnDeviceText.Add(onDeviceText)
-Events.OnTick.Add(onTick)
+Events.OnTick.Add(BWOTime.Wrap("radio", onTick))

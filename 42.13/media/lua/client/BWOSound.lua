@@ -1,3 +1,4 @@
+require "AABWOTime"
 BWOSound = BWOSound or {}
 
 BWOSound.global = {}
@@ -157,4 +158,4 @@ local function onTick()
 end
 
 Events.OnTick.Remove(onTick)
-Events.OnTick.Add(onTick)
+Events.OnTick.Add(BWOTime.Wrap("sound", onTick))

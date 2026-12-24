@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOWeek"
 require "BWOActions"
 
@@ -78,7 +79,7 @@ end)
 
 local failed = false
 local ticks = 0
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("guard", function()
     ticks = ticks + 1
     if failed or ticks % 2 == 0 then return end
     local ok, err = pcall(onTick)
@@ -97,4 +98,4 @@ Events.OnTick.Add(function()
             if not here[body] then release(body) end
         end
     end
-end)
+end))

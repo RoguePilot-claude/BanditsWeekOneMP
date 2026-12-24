@@ -1,3 +1,4 @@
+require "AABWOTime"
 -- Somebody was put away on purpose: a follower who got in a car, or a zombie before the outbreak. Without this the body stays on screen for a few
 -- seconds after the brain is gone, as an ordinary zombie that people shoot at.
 BWOGone = BWOGone or {}
@@ -42,8 +43,8 @@ end
 
 Events.OnServerCommand.Add(onServerCommand)
 local sweptAt = 0
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("gone", function()
     if getTimestampMs() - sweptAt < 100 then return end
     sweptAt = getTimestampMs()
     BWOGone.Sweep()
-end)
+end))

@@ -1,3 +1,4 @@
+require "AABWOTime"
 -- The A-Life version: our own small layer under the names our programs already call (Bandit, BanditUtils, ...).
 -- People are Project A-Life actors; what we know about them (the "brain") lives here, in our own mod data.
 require "BWOPeopleData"
@@ -183,10 +184,10 @@ function BanditZombie.GetInstanceById(id) return BanditZombie.Cache[id] end
 function BanditZombie.GetAll() return BanditZombie.CacheLight end
 function BanditZombie.GetAllB() return BanditZombie.CacheLightB end
 local lastScan = 0
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("layer", function()
     local now = getTimestampMs()
     if now - lastScan > 500 then lastScan = now; BWOLayer.Scan() end
-end)
+end))
 
 local function nearest(zombie, list, test)
     local best = {dist = math.huge}

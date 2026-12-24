@@ -1,3 +1,4 @@
+require "AABWOTime"
 BWOLights = BWOLights or {}
 
 BWOLights.tab = {}
@@ -63,4 +64,4 @@ local manageLights = function()
     end
 end
 
-Events.OnTick.Add(manageLights)
+Events.OnTick.Add(BWOTime.Wrap("lights", manageLights))

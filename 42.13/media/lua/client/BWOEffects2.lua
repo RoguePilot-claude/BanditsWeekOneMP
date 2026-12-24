@@ -1,3 +1,4 @@
+require "AABWOTime"
 BWOEffects2 = BWOEffects2 or {}
 
 BWOEffects2.tab = {}
@@ -179,4 +180,4 @@ local onServerCommand = function(mod, command, args)
 end
 
 Events.OnServerCommand.Add(onServerCommand)
-Events.OnPreUIDraw.Add(BWOEffects2.Process)
+Events.OnPreUIDraw.Add(BWOTime.Wrap("effects2", BWOEffects2.Process))

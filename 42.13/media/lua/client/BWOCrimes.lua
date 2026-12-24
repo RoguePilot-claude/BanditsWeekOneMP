@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOWitness"
 require "BWOActions"
 require "BWOItemTransfer"
@@ -94,7 +95,7 @@ local function defending(player)
 end
 
 local aiming, lastLook, lastShop = 0, 0, 0
-Events.OnPlayerUpdate.Add(function(player)
+Events.OnPlayerUpdate.Add(BWOTime.Wrap("crimes", function(player)
     if not player:isLocalPlayer() then return end
     local now = getTimestampMs()
     if now - lastShop > 3000 then
@@ -113,4 +114,4 @@ Events.OnPlayerUpdate.Add(function(player)
             BWOWitness.Minor(player, weapon:isTwoHandWeapon() and 12 or 8, aiming == 12, true)
         end
     end
-end)
+end))

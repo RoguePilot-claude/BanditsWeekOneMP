@@ -1,3 +1,4 @@
+require "AABWOTime"
 -- Runs our programs (ZombiePrograms) and their task lists (ZombieActions) on Project A-Life people.
 -- A-Life asks our behaviour what to do next, on the machine that moves the person. Walking is A-Life's; the rest is ours.
 require "AABWOLayer"
@@ -79,13 +80,13 @@ local function glideAll()
     for zombie, l in pairs(loose) do if now >= l.at then dropPose(zombie) end end
 end
 local glideFails = 0
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("people", function()
     local ok, err = pcall(glideAll)
     if not ok then
         glides, loose, glideFails = {}, {}, glideFails + 1
         if glideFails <= 3 then print("[BWO][ERR] glide: " .. tostring(err)) end
     end
-end)
+end))
 
 -- The game never moves somebody else's person while they hold a pose, unless they are more than 3 tiles
 -- off: they would sit next to the chair. So once the true place stands still, they glide there.
@@ -107,13 +108,13 @@ local function settle()
     steady = seen
 end
 if isClient() then
-    Events.OnTick.Add(function()
+    Events.OnTick.Add(BWOTime.Wrap("people", function()
         local now = getTimestampMs()
         if settleFails or now - settledAt < 400 then return end
         settledAt = now
         local ok, err = pcall(settle)
         if not ok then settleFails = true; print("[BWO][ERR] settle: " .. tostring(err)) end
-    end)
+    end))
 end
 
 -- the actions ask for a pose, again and again while they last; the item in the hand stays with it
@@ -242,7 +243,7 @@ end
 
 -- somebody knocked down takes no new decisions: A-Life treats them like a badly hurt person
 local lastDown = 0
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("people", function()
     local now = getTimestampMs()
     if now - lastDown < 500 then return end
     lastDown = now
@@ -263,9 +264,9 @@ Events.OnTick.Add(function()
             end
         end
     end
-end)
+end))
 
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("people", function()
     local now = getTimestampMs()
     for id, run in pairs(E.running) do
         local zombie, task = run.zombie, run.task
@@ -287,7 +288,7 @@ Events.OnTick.Add(function()
             if not ok or over or task.time <= -60 then finish(zombie, id, ok) end
         end
     end
-end)
+end))
 
 -- ---------- deciding ----------
 local function think(zombie, brain)
@@ -409,7 +410,7 @@ end
 function E.Register()
     local R = ProjectALife.ModuleRegistry
     if R.get("bwo") then return end
-    local ok, why = R.register({id = "bwo", kind = "orders", priority = 20, evaluate = E.Evaluate})
+    local ok, why = R.register({id = "bwo", kind = "orders", priority = 20, evaluate = BWOTime.Wrap("think", E.Evaluate)})
     R.register({id = "bwo_down", kind = "orders", priority = 2, evaluate = E.Lie})
     print("[BWO] A-Life behaviour " .. tostring(ok) .. " " .. tostring(why or ""))
 end

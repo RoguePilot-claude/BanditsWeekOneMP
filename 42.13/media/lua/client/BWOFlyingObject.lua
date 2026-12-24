@@ -1,3 +1,4 @@
+require "AABWOTime"
 BWOFlyingObject = BWOFlyingObject or {}
 
 BWOFlyingObject.tab = {}
@@ -248,4 +249,4 @@ BWOFlyingObject.Process = function()
 end
 
 Events.OnPreUIDraw.Remove(BWOFlyingObject.Process)
-Events.OnPreUIDraw.Add(BWOFlyingObject.Process)
+Events.OnPreUIDraw.Add(BWOTime.Wrap("flyingobject", BWOFlyingObject.Process))

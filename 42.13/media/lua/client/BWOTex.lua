@@ -1,3 +1,4 @@
+require "AABWOTime"
 BWOTex = BWOTex or {}
 
 BWOTex.tex = getTexture("media/textures/blast_n.png")
@@ -45,5 +46,5 @@ BWOTex.SizeChange = function (n, n2, x, y)
     BWOTex.screenHeight = y
 end
 
-Events.OnPreUIDraw.Add(BWOTex.Blast)
+Events.OnPreUIDraw.Add(BWOTime.Wrap("tex", BWOTex.Blast))
 Events.OnResolutionChange.Add(BWOTex.SizeChange)

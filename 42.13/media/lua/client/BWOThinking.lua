@@ -1,3 +1,4 @@
+require "AABWOTime"
 BWOThinking = BWOThinking or {}
 
 local texturePin = getTexture("media/textures/Foraging/pinIconBlank.png")
@@ -72,4 +73,4 @@ local function thinking()
     end
 end
 
-Events.OnPreUIDraw.Add(thinking)
+Events.OnPreUIDraw.Add(BWOTime.Wrap("thinking", thinking))

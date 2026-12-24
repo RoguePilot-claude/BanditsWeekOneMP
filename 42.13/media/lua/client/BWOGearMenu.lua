@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOTalk"
 
 -- The gear part of the talk menu, and showing what somebody has changed into.
@@ -98,7 +99,7 @@ Events.OnServerCommand.Add(onServerCommand)
 
 -- followers this game moves: tell the server how many rounds are left
 local told, lastTold, lastAll = {}, 0, 0
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("gearmenu", function()
     local now = getTimestampMs()
     if now - lastTold < 4000 or not isClient() then return end
     lastTold = now
@@ -115,4 +116,4 @@ Events.OnTick.Add(function()
             end
         end
     end
-end)
+end))

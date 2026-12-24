@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOWeek"
 require "BWOTraffic"
 
@@ -81,7 +82,7 @@ local function drawCar(vehicle)
         local x, y, z = transformPart(part, vehicle)
         local square = part.item and (cell:getGridSquare(floor(x), floor(y), floor(z)) or cell:getGridSquare(floor(vehicle.x), floor(vehicle.y), 0))
         if square then
-            Render3DItem(part.item, square, x, y, z, (90 + deg(vehicle.rot + (part.steerRot and vehicle.steer or 0)) + (part.zrot or 0)) % 360)
+            Render3DItem(part.item, square, x, y, z, BWOTraffic.Wrap(90 + deg(vehicle.rot + (part.steerRot and vehicle.steer or 0)) + (part.zrot or 0), 360))
         end
     end
 end
@@ -282,5 +283,5 @@ local function onTick()
 end
 
 Events.OnServerCommand.Add(onServerCommand)
-Events.OnTick.Add(onTick)
-Events.RenderOpaqueObjectsInWorld.Add(drawCars)
+Events.OnTick.Add(BWOTime.Wrap("cars", onTick))
+Events.RenderOpaqueObjectsInWorld.Add(BWOTime.Wrap("draw", drawCars))

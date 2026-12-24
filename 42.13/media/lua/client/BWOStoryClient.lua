@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOClientEvents"
 require "BWOStories"
 
@@ -42,4 +43,4 @@ local function hold(player)
     player:setFallTime(0)
     player:setbFalling(false)
 end
-Events.OnPlayerUpdate.Add(hold)
+Events.OnPlayerUpdate.Add(BWOTime.Wrap("storyclient", hold))

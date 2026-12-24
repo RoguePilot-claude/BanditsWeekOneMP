@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOActions"
 require "BWOWeek"
 require "BWOItemTransfer"
@@ -95,7 +96,7 @@ local function conditionOf(part)
     local item = part:getInventoryItem()
     return item and item:getCondition() or part:getCondition()
 end
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("work", function()
     for i = #fixing, 1, -1 do
         local work = fixing[i]
         if repaired[work.key] or getTimestampMs() > work.till then table.remove(fixing, i)
@@ -105,7 +106,7 @@ Events.OnTick.Add(function()
             BWOItemTransfer.Earn(getSpecificPlayer(0), work.pay)
         end
     end
-end)
+end))
 
 local JUNK = {Junk = true, Trash = true, Ammunition = true, JunkFood = true, JunkWeapons = true}
 local function onAction(data)

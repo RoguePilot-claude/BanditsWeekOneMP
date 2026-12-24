@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOClientEvents"
 require "BWOWeek"
 
@@ -45,4 +46,4 @@ BWOClientEvents.NukesStopped = function(params)
 end
 
 Events.OnTick.Remove(onTick)
-Events.OnTick.Add(onTick)
+Events.OnTick.Add(BWOTime.Wrap("basealarm", onTick))

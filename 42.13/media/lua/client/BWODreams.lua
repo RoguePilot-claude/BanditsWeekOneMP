@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOWeek"
 
 -- After a night's sleep the character remembers a dream; together they tell how the bombs can be stopped.
@@ -31,7 +32,7 @@ local function wake(player)
     nextAt = getTimestampMs() + 2500
 end
 
-Events.OnTick.Add(function()
+Events.OnTick.Add(BWOTime.Wrap("dreams", function()
     local player = getSpecificPlayer(0)
     if not player then return end
     local asleep = player:isAsleep()
@@ -43,4 +44,4 @@ Events.OnTick.Add(function()
     nextAt = getTimestampMs() + 3000
     local color = player:getSpeakColour()
     if not player:isDead() then player:addLineChatElement(text, color:getR(), color:getG(), color:getB()) end
-end)
+end))
