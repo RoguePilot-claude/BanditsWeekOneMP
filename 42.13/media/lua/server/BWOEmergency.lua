@@ -129,17 +129,20 @@ BWOEmergency.Arrive = function(call)
 end
 
 -- called by the week server every game minute
+local turn = 0
 BWOEmergency.Minute = function()
+    turn = turn + 1
+    local odd = turn % 2
     local players = BWOUtils.GetAllPlayers()
     for i = 1, #players do
         local px, py = math.floor(players[i]:getX()), math.floor(players[i]:getY())
         local found = false
-        -- every second square is enough, fire spreads
+        -- every second square, the others a minute later
         for z = 0, 3 do
             if found then break end
-            for x = px - 40, px + 40, 2 do
+            for x = px - 40 + odd, px + 40, 2 do
                 if found then break end
-                for y = py - 40, py + 40, 2 do
+                for y = py - 40 + math.floor(turn / 2) % 2, py + 40, 2 do
                     local square = not found and getCell():getGridSquare(x, y, z)
                     if square and square:haveFire() then
                         found = true

@@ -324,7 +324,9 @@ function BWOLayer.SoundOn(character, sound) return character:getEmitter():playSo
 function Bandit.Line(z, text, r, g, b)
     z:addLineChatElement(text, r, g, b)
     local brain = BanditBrain.Get(z)
-    if isClient() and brain then sendClientCommand(getPlayer(), "BWOTalk", "Say", {id = brain.id, text = text}) end
+    if not brain then return end
+    if isClient() then sendClientCommand(getPlayer(), "BWOTalk", "Say", {id = brain.id, text = text})
+    elseif isServer() then sendServerCommand("BWOTalk", "Say", {id = brain.id, text = text}) end
 end
 -- a line of speech is a sound file; only the ones that come with this mod exist here
 function Bandit.Say(z, phrase, force)
