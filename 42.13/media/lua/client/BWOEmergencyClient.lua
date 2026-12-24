@@ -9,7 +9,7 @@ local function onServerCommand(module, command, args)
     end
     if SandboxVars.Bandits.General_ArrivalIcon then
         local color = args.hostile and {r = 1, g = 0, b = 0} or {r = 0, g = 1, b = 0}
-        BanditEventMarkerHandler.set(getRandomUUID(), Bandit.cidNotification[args.cid] or "media/ui/crew.png", 3600, args.x, args.y, color, args.desc)
+        BanditEventMarkerHandler.set(getRandomUUID(), Bandit.cidNotification[args.cid] or "media/ui/bwo_crew.png", 3600, args.x, args.y, color, args.desc)
     end
 end
 
