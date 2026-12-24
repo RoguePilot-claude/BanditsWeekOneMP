@@ -45,7 +45,8 @@ BWOWitness.Crime = function(attacker, victim)
         local dead = victim.killed and id == victim.id
         local actor = not dead and BanditZombie.Cache[id]
         local brain = actor and BanditBrain.Get(actor)
-        if brain and brain.program and not brain.hostile and not brain.hostileP then
+        -- the followers of other players stay out of it
+        if brain and brain.program and not brain.hostile and not brain.hostileP and not brain.masterName then
             local isVictim = brain.id == victim.id
             local name = brain.program.name
             local dx, dy = witness.x - x, witness.y - y

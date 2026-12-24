@@ -43,6 +43,7 @@ BWOItemTransfer.PayShoppingCart = function(player)
         if md.BWO and md.BWO.shopping then
             BWOItemTransfer.UnsetPurchasable(item)
             md.BWO.bought = true
+            BWOItemTransfer.Remember(item)
         end
     end
     return value
@@ -231,8 +232,31 @@ BWOItemTransfer.GetPrice = function(item)
     return price
 end
 
+-- the server can give us a new copy of an item when it moves; the number stays, so the tags are kept here too
+local tags = {}
+local function remember(item)
+    local md = item:getModData()
+    if md.BWO then tags[item:getID()] = {shopping = md.BWO.shopping, bought = md.BWO.bought, name = item:getName()} end
+end
+local function recall(item)
+    local tag, md = tags[item:getID()], item:getModData()
+    if tag and not md.BWO then
+        md.BWO = {shopping = tag.shopping, bought = tag.bought}
+        if tag.shopping then item:setName(tag.name) end
+    end
+end
+
+-- only what stands in the shop itself is for sale: not things on the floor, in cars, on bodies or in bags
+local function forSale(item, from)
+    if not from or item:getFullType() == "Base.Money" then return false end
+    local parent = from:getParent()
+    if from:getType() == "floor" or from:getVehiclePart() or from:getContainingItem() or not parent then return false end
+    return not instanceof(parent, "IsoGameCharacter") and not instanceof(parent, "IsoDeadBody") and not instanceof(parent, "BaseVehicle")
+end
+
 local onTransferItem = function(data, moved)
     local item = moved or data.item
+    recall(item)
     -- moving things between your own bags is not shopping
     if data.srcContainer and data.srcContainer:isInCharacterInventory(data.character) and data.destContainer:isInCharacterInventory(data.character) then return end
     local destContainer = data.destContainer
@@ -256,7 +280,10 @@ local onTransferItem = function(data, moved)
         if isShopping then
             local price = BWOItemTransfer.GetPrice(item)
             local md = item:getModData()
-            if price and price > 0 and not (md.BWO and md.BWO.bought) then BWOItemTransfer.SetPurchasable(item, price) end
+            if price and price > 0 and forSale(item, data.srcContainer) and not (md.BWO and md.BWO.bought) then
+                BWOItemTransfer.SetPurchasable(item, price)
+                remember(item)
+            end
         end
     
     else 
@@ -269,6 +296,12 @@ local onTransferItem = function(data, moved)
         local md = item:getModData()
         if md.BWO and md.BWO.shopping then
             BWOItemTransfer.UnsetPurchasable(item)
+            tags[item:getID()] = nil
+        elseif isShopping and data.srcContainer and data.srcContainer:isInCharacterInventory(player) then
+            -- your own thing, left on a shelf: it stays yours
+            md.BWO = md.BWO or {}
+            md.BWO.bought = true
+            remember(item)
         end
 
         if area then
@@ -281,5 +314,6 @@ local onTransferItem = function(data, moved)
     end
 end
 
+BWOItemTransfer.Remember = remember
 BWOActions.OnMoved(onTransferItem)
 

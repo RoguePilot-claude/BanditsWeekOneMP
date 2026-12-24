@@ -133,6 +133,8 @@ S.Restore = function(player, brain)
     local at = brain.bornCoords or brain.lastSeen
     local id = newId()
     brain.id, brain.tasks = id, {}
+    -- the anger of last time is over
+    if brain.angryAt then brain.hostileP, brain.angryAt = brain.foe == true, false end
     if not create(id, brain, at.x, at.y, at.z) then return end
     GetBanditClusterData(id)[id] = brain; BWOLayer.known[id] = true
     ModData.transmit("BWOPeople" .. GetBanditCluster(id))
@@ -189,13 +191,13 @@ function BWOLayer.Part(part, from)
         end
         -- anger is always with one player: the one named here, or whoever sent this
         if part.hostileP ~= nil then
-            local on, at = part.hostileP == true, from
+            local on, at = part.hostileP == true, part.at == nil and from or nil
             for _, p in ipairs(BWOUtils.GetAllPlayers()) do
                 if part.at == p:getOnlineID() and BanditUtils.DistTo(p:getX(), p:getY(), from:getX(), from:getY()) < 120 then at = p end
             end
             part.hostileP = nil
             if type(part.program) == "table" and ZombiePrograms[part.program.name] then brain.program = part.program end
-            if on then BWOAnger.Set(id, at) elseif BWOAnger.list[id] then BWOAnger.Calm(id) else part.hostileP = false end
+            if on then if at then BWOAnger.Set(id, at) end elseif BWOAnger.list[id] then BWOAnger.Calm(id) else part.hostileP = false end
         end
     end
     local follow = part.masterName ~= nil

@@ -36,7 +36,9 @@ function BWOAnger.Set(id, player, seconds, keep)
             memory.hostileToPlayerKeys[key] = true
         end)
     end
-    BWOAnger.list[id] = {keep = keep, name = player:getUsername(), untilT = getTimestamp() + (seconds or BWOAnger.SECONDS[brain.program and brain.program.name] or 60)}
+    -- an enemy of everybody stays one
+    if keep then brain.foe = true end
+    BWOAnger.list[id] = {keep = brain.foe, key = key, name = player:getUsername(), untilT = getTimestamp() + (seconds or BWOAnger.SECONDS[brain.program and brain.program.name] or 60)}
     BWOLayer.Part({id = id, hostileP = true, angryAt = player:getOnlineID()})
     return true
 end
@@ -45,8 +47,7 @@ function BWOAnger.Calm(id)
     local one = BWOAnger.list[id]
     if not one then return end
     BWOAnger.list[id] = nil
-    local player = playerNamed(one.name)
-    local key = player and ProjectALife.HostileAct.keyOf(player)
+    local key = one.key
     if key then
         changeMemory(id, function(memory)
             if type(memory.hostileAct) == "table" then memory.hostileAct[key] = nil end
@@ -54,6 +55,10 @@ function BWOAnger.Calm(id)
         end)
     end
     if brainOf(id) then BWOLayer.Part({id = id, hostileP = one.keep == true, angryAt = false}) end
+    local brain = brainOf(id)
+    if brain and not one.keep and brain.program and brain.program.name == "Bandit" then
+        BWOLayer.Part({id = id, program = {name = brain.calmProgram or "Walker", stage = "Prepare"}})
+    end
 end
 
 -- after a restart nobody is angry with a player any more
@@ -61,7 +66,7 @@ local function forget()
     for c = 0, BanditClusterCount - 1 do
         for id, brain in pairs(BanditClusters[c]) do
             if brain.angryAt then
-                brain.hostileP, brain.angryAt = false, false
+                brain.hostileP, brain.angryAt = brain.foe == true, false
                 changeMemory(id, function(memory) memory.hostileToPlayerKeys, memory.hostileAct = nil, nil end)
             end
         end
