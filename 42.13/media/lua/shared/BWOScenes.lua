@@ -164,3 +164,16 @@ BWOScenes.Sprite = function(name, square)
     local x, y, z = square:getX(), square:getY(), square:getZ()
     BWOScenes.atms[x .. "-" .. y .. "-" .. z] = {x = x, y = y, z = z, sx = x + a[1], sy = y + a[2], fx = a[3], fy = a[4]}
 end
+
+-- machines and phones that players use (BWOServices)
+BWOScenes.IsAtm = function(object)
+    local sprite = object:getSprite()
+    return sprite ~= nil and sprite:getName() ~= nil and ATMS[sprite:getName()] ~= nil
+end
+BWOScenes.IsPhone = function(object)
+    local sprite = object:getSprite()
+    local props = sprite and sprite:getProperties()
+    if not props or not props:has("CustomName") then return false end
+    local name = props:get("CustomName")
+    return name == "Phone" or name == "Phones"
+end

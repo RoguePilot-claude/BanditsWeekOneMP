@@ -49,6 +49,12 @@ end
 
 BWOWeek.CivilianPrograms = {Resident = true, Civilian = true, Universal = true, Homeless = true, HipHop = true, Party = true, Entertainer = true, Walker = true, Runner = true, Postal = true, Gardener = true, Janitor = true, Vandal = true, Inhabitant = true, Active = true, Medic = true, Fireman = true}
 
+-- people who are glad about a few dollars
+BWOWeek.TipPrograms = {Entertainer = true, Homeless = true}
+
+-- a bodyguard, ordered by phone
+BWOWeek.GuardPrice = function() return math.floor(200 * BWOWeek.PriceFactor()) end
+
 -- the computer in the control room under the military base (same place as in the solo mod)
 BWOWeek.LAUNCH = {x = 5556, y = 12446, z = -16}
 

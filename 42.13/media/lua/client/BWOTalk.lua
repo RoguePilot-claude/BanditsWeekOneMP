@@ -103,7 +103,8 @@ BWOTalk.Follow = function(player, id)
     local bandit, brain = alive(id)
     if not bandit then return end
     local name = player:getUsername()
-    if brain.program.name ~= "Companion" and followers(name) >= BWOTalk.maxFollowers then
+    -- those who came along before may always follow again
+    if brain.masterName ~= name and followers(name) >= BWOTalk.maxFollowers then
         return BWOTalk.Reply(bandit, brain, "You have enough people with you. Ask one of them to wait first.", GREEN)
     end
     brain.master = BanditUtils.GetCharacterID(player)
@@ -136,6 +137,13 @@ BWOTalk.Apologise = function(player, id)
     if not bandit then return end
     setProgram(bandit, brain, brain.calmProgram or "Walker")
     BWOTalk.Reply(bandit, brain, pick({"It's okay... I forgive you.", "Just don't do that again."}))
+end
+
+BWOTalk.Tip = function(player, id)
+    local bandit, brain = alive(id)
+    if not bandit or BWOItemTransfer.GetCash(player) < 5 then return end
+    sendClientCommand(player, "BWOServices", "Tip", {id = id})
+    BWOTalk.Reply(bandit, brain, pick({"Thank you! That is very kind.", "Bless you, friend.", "You made my day!"}), GREEN, brain.program.name == "Homeless" and "Yes" or nil)
 end
 
 BWOTalk.Heal = function(player, id)
@@ -191,6 +199,10 @@ local function onMenu(playerNum, context, worldobjects, test)
         menu:addOption("Sorry about that", player, BWOTalk.Apologise, id)
     elseif not brain.masterName and (program == "Survivor" or BWOWeek.CivilianPrograms[program]) then
         menu:addOption("Follow me", player, BWOTalk.Follow, id)
+    end
+    if BWOWeek.TipPrograms[program] then
+        local tip = menu:addOption("Give $5", player, BWOTalk.Tip, id)
+        if BWOItemTransfer.GetCash(player) < 5 then tip.notAvailable = true end
     end
     if BWOWork.CanHeal(player, bandit) then menu:addOption("Treat wounds", player, BWOTalk.Heal, id) end
     for _, topic in ipairs(BWOTalk.topics) do menu:addOption(topic[1], player, BWOTalk.Topic, id, topic) end

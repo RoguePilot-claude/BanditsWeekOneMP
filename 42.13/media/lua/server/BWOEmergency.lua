@@ -27,7 +27,8 @@ BWOEmergency.calls = {}      -- teams still on their way
 BWOEmergency.answered = {}   -- recent calls, for the cooldown
 BWOEmergency.vehicles = {}
 
-BWOEmergency.Call = function(kind, x, y, hostile, who)
+-- phoned: somebody rang; that must not keep the police from coming for a crime afterwards
+BWOEmergency.Call = function(kind, x, y, hostile, who, phoned)
     local service = BWOEmergency.services[kind]
     if not service or BWOWeek.Option("EmergencyServices", true) == false then return false end
     local general = BWOGMD.Get().general
@@ -38,11 +39,11 @@ BWOEmergency.Call = function(kind, x, y, hostile, who)
         local a = BWOEmergency.answered[i]
         if now - a.at >= BWOEmergency.services[a.kind].cooldown * BWOWeek.Option("EmergencyCooldown", 1) / 60 then
             table.remove(BWOEmergency.answered, i)
-        elseif a.kind == kind and BanditUtils.DistTo(a.x, a.y, x, y) < AREA then
-            return false
+        elseif a.kind == kind and BanditUtils.DistTo(a.x, a.y, x, y) < AREA and not (hostile and a.phoned) then
+            return false, "busy"
         end
     end
-    local answer = {kind = kind, x = x, y = y, at = now}
+    local answer = {kind = kind, x = x, y = y, at = now, phoned = phoned}
     table.insert(BWOEmergency.answered, answer)
     table.insert(BWOEmergency.calls, {answer = answer, kind = kind, x = x, y = y, hostile = hostile == true, who = who, due = getTimestamp() + service.delay})
     return true

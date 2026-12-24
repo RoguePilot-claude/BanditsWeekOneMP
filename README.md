@@ -12,6 +12,8 @@ This fork is not made or endorsed by him.
 - Followers: right-click somebody to ask them along, tell them to wait, give them gear, or make one your companion who cannot die.
 - The whole week: story starts, air raids, protests, hordes, the outbreak and the bombs. Checked on a test server; much of it has not been played through yet.
 - Around town: people join protests, watch street artists and queue at the banks. Theft and break-ins have witnesses. Prices rise every day.
+- Phones call the police, an ambulance, the fire department or a bodyguard for hire. Cash machines give money once a day until the banks run dry.
+- Orders to all of your followers at once, and markers that show where they are. Tips for street artists and the homeless.
 - Talk to people by typing in the normal chat, or by right-clicking them.
 
 ## Trying it

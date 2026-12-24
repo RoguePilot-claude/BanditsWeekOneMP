@@ -14,6 +14,11 @@ BWOBody.Add = function(player, stat, more, most)
     if now < most then BWOBody.Set(player, stat, math.min(most, now + more)) end
 end
 
+BWOBody.Less = function(player, stat, less)
+    local now = player:getStats():get(stat)
+    if now > 0 then BWOBody.Set(player, stat, math.max(0, now - less)) end
+end
+
 local function wears(player, location, tag)
     local item = player:getWornItem(location)
     return item ~= nil and item:hasTag(tag)
