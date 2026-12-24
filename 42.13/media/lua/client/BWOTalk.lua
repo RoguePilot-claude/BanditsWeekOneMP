@@ -65,7 +65,7 @@ BWOTalk.topics = {
     end},
 }
 
-local function sync(bandit, brain) Bandit.ForceSyncPart(bandit, {id = brain.id, master = brain.master, masterName = brain.masterName, program = brain.program, hostileP = brain.hostileP}) end
+local function sync(bandit, brain) Bandit.ForceSyncPart(bandit, {id = brain.id, master = brain.master, masterName = brain.masterName, joined = brain.joined, home = brain.home, program = brain.program, hostileP = brain.hostileP}) end
 
 local function setProgram(bandit, brain, program)
     Bandit.ClearTasks(bandit)
@@ -76,7 +76,8 @@ end
 local function followers(name)
     local count = 0
     for _, light in pairs(BanditZombie.CacheLightB) do
-        if light.brain and light.brain.masterName == name then count = count + 1 end
+        -- those who wait somewhere do not count
+        if light.brain and light.brain.masterName == name and light.brain.program and light.brain.program.name == "Companion" then count = count + 1 end
     end
     return count
 end
@@ -100,11 +101,13 @@ BWOTalk.Follow = function(player, id)
     local bandit, brain = alive(id)
     if not bandit then return end
     local name = player:getUsername()
-    if brain.masterName ~= name and followers(name) >= BWOTalk.maxFollowers then
-        return BWOTalk.Reply(bandit, brain, "You have enough people already.", GREEN)
+    if brain.program.name ~= "Companion" and followers(name) >= BWOTalk.maxFollowers then
+        return BWOTalk.Reply(bandit, brain, "You have enough people with you. Ask one of them to wait first.", GREEN)
     end
     brain.master = BanditUtils.GetCharacterID(player)
+    if brain.masterName ~= name then brain.joined = getTimestamp() end
     brain.masterName = name
+    brain.home = false
     setProgram(bandit, brain, "Companion")
     BWOTalk.Reply(bandit, brain, pick({"Got it, I'll follow.", "Okay, lead the way.", "I'm right behind you."}))
 end
@@ -112,6 +115,7 @@ end
 BWOTalk.Stay = function(player, id)
     local bandit, brain = alive(id)
     if not bandit then return end
+    brain.home = {x = bandit:getX(), y = bandit:getY(), z = math.floor(bandit:getZ())}
     setProgram(bandit, brain, "StayPut")
     BWOTalk.Reply(bandit, brain, pick({"Alright, I'll stay here.", "I should have brought a book."}))
 end
@@ -119,7 +123,7 @@ end
 BWOTalk.Leave = function(player, id)
     local bandit, brain = alive(id)
     if not bandit then return end
-    brain.master, brain.masterName = false, false
+    brain.master, brain.masterName, brain.home = false, false, false
     setProgram(bandit, brain, "Walker")
     BWOTalk.Reply(bandit, brain, pick({"Fine, I thought you needed me!", "Okay. Take care."}))
 end
@@ -177,6 +181,7 @@ local function onMenu(playerNum, context, worldobjects, test)
     if mine then
         if program == "StayPut" then menu:addOption("Follow me", player, BWOTalk.Follow, id)
         else menu:addOption("Wait here", player, BWOTalk.Stay, id) end
+        BWOGearMenu.Fill(player, context, menu, brain)
         menu:addOption("Go your own way", player, BWOTalk.Leave, id)
     elseif program == "Active" then
         menu:addOption("Sorry about that", player, BWOTalk.Apologise, id)
@@ -189,6 +194,11 @@ local function onMenu(playerNum, context, worldobjects, test)
 end
 
 local function onServerCommand(module, command, args)
+    if module == "BWOTalk" and command == "Ride" then
+        local player = getSpecificPlayer(0)
+        if player then player:setHaloNote(args.text, 120, 255, 120, 250) end
+        return
+    end
     if module ~= "BWOTalk" or command ~= "Say" then return end
     local bandit = BanditZombie.Cache[args.id]
     if bandit then bandit:addLineChatElement(args.text, GREEN[1], GREEN[2], GREEN[3]) end
