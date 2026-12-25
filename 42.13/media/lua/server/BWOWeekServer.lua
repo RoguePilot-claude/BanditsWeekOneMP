@@ -223,7 +223,7 @@ local function processBurns()
             for z = 0, 7 do
                 local square = cell:getGridSquare(x, y, z)
                 if square then
-                    square:BurnWalls(false, true)
+                    pcall(square.BurnWalls, square, false, true)       -- the game can fail on one tile: go on with the others
                     if z == 0 then litter(square) end
                 end
             end

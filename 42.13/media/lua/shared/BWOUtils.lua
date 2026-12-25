@@ -757,7 +757,7 @@ BWOUtils.Explode = function(x, y, z)
             if BWOUtils.IsInCircle(x + dx, y + dy, x, y, 6) then
                 local squareF = cell:getGridSquare(x + dx, y + dy, z)
                 if squareF then
-                    squareF:BurnWalls(false, true)
+                    pcall(squareF.BurnWalls, squareF, false, true)     -- the game can fail on one tile: go on with the others
                 end
             end
         end
