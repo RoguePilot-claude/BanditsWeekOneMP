@@ -24,6 +24,7 @@ function BWOFollowers.Settle(id)
     local entry = BWOFollowers.Entry(id)
     if not brain then return true end
     if not brain.masterName then
+        if brain.kept then brain.kept = nil; pcall(C.write, uidOf(id), function(r) r.memory.persistent = nil end) end
         if entry then
             local owner = BWOFollowers.wishes[id] and BWOFollowers.wishes[id].player
             return owner == nil or C.dismiss(owner, uidOf(id), "order") == true
@@ -48,6 +49,11 @@ function BWOFollowers.Settle(id)
         if not entry then return false end
         brain.led, brain.apart = true, nil
         if BWOGear.Learn then BWOGear.Learn(brain) end
+    end
+    -- A-Life only keeps people in a save who carry this mark
+    if not brain.kept then
+        local _, done = pcall(C.write, uidOf(id), function(r) r.memory.persistent = true end)
+        brain.kept = done ~= nil and done ~= false or nil
     end
     local order = (brain.program.name == "StayPut" or brain.down) and "hold" or "follow"
     if not (entry.state and entry.state.order == order) then C.order(player, {uid = uidOf(id), order = order}) end

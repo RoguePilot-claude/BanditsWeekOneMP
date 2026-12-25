@@ -1,3 +1,4 @@
+require "AABWOTime"
 require "BWOJobs"
 require "ZombiePrograms/WeekOne/ZPWalker"
 ZombiePrograms = ZombiePrograms or {}
@@ -23,23 +24,36 @@ local jobs = {
 
 local plans, done = {}, {}
 
-local function search(bandit, name)
-    local bx, by = math.floor(bandit:getX()), math.floor(bandit:getY())
-    local best, bestDist
-    for x = bx - RANGE, bx + RANGE do
-        for y = by - RANGE, by + RANGE do
-            local dist = BanditUtils.DistTo(bx, by, x, y)
-            if (not best or dist < bestDist) and (done[x .. "-" .. y] or 0) < getTimestamp() then
+-- 841 squares are too many for one frame: everybody who looks for work waits in a line, three columns are done in each frame
+local queue, COLUMNS = {}, 3
+local function lookOn()
+    local q = queue[1]
+    for _ = 1, COLUMNS do
+        if q.column > RANGE then break end
+        local x = q.x + q.column
+        for y = q.y - RANGE, q.y + RANGE do
+            local dist = BanditUtils.DistTo(q.x, q.y, x, y)
+            if (not q.best or dist < q.bestDist) and (done[x .. "-" .. y] or 0) < getTimestamp() then
                 local square = getCell():getGridSquare(x, y, 0)
                 if square then
-                    local ok, north = jobs[name].find(square)
-                    if ok then best, bestDist = {x = x, y = y, north = north, tries = 0}, dist end
+                    local ok, north = jobs[q.name].find(square)
+                    if ok then q.best, q.bestDist = {x = x, y = y, north = north, tries = 0}, dist end
                 end
             end
         end
+        q.column = q.column + 1
     end
-    return best
+    if q.column <= RANGE then return end
+    table.remove(queue, 1)
+    -- taken from now on, so that nobody else walks to the same one
+    if q.best then done[q.best.x .. "-" .. q.best.y] = getTimestamp() + 120 end
+    plans[q.id] = q.best or {again = getTimestamp() + 15 + ZombRand(10)}
 end
+Events.OnTick.Add(BWOTime.Wrap("jobsearch", function()
+    if not queue[1] then return end
+    local ok, err = pcall(lookOn)
+    if not ok then table.remove(queue, 1); print("[BWO][ERR] looking for work: " .. tostring(err)) end
+end))
 
 local function worker(name)
     local job = jobs[name]
@@ -53,10 +67,9 @@ local function worker(name)
             local id = BanditUtils.GetCharacterID(bandit)
             local plan = plans[id]
             if not plan or (not plan.x and plan.again < getTimestamp()) then
-                plan = search(bandit, name) or {again = getTimestamp() + 15 + ZombRand(10)}
+                plan = {again = getTimestamp() + 60}        -- they walk on until the line has an answer
                 plans[id] = plan
-                -- taken from now on, so that nobody else walks to the same one
-                if plan.x then done[plan.x .. "-" .. plan.y] = getTimestamp() + 120 end
+                table.insert(queue, {id = id, name = name, x = math.floor(bandit:getX()), y = math.floor(bandit:getY()), column = -RANGE})
             end
             if plan.x then
                 local dist = BanditUtils.DistTo(bandit:getX(), bandit:getY(), plan.x + 0.5, plan.y + 0.5)

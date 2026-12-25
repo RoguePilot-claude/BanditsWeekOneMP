@@ -14,4 +14,5 @@ Events.OnTick.Add(function()
         end
     end
     last, ours = now, BWOTime.all
+    BWOTime.frame = {}
 end)

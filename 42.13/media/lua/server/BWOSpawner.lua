@@ -120,7 +120,13 @@ local function slowWrites()
     local R, runtime = ProjectALife.ActorRegistry, ProjectALife.Runtime
     local write = R.adapters.persist
     if type(write) ~= "function" then return end
-    write = BWOTime.Wrap("savewrite", write)
+    -- A-Life keeps 3 groups by default, and each follower counts as one
+    local plain = write
+    write = BWOTime.Wrap("savewrite", function(snapshot, owned)
+        local P = ProjectALife.Persistence
+        if P and (P.squadCap or 0) < 100 then P.squadCap = 100 end
+        return plain(snapshot, owned)
+    end)
     local wroteAt, waiting = 0, false
     local function writeNow()
         wroteAt = getTimestampMs()
@@ -159,12 +165,38 @@ local function create(id, brain, x, y, z, natural)
     return true
 end
 
+-- everybody gets a tile of their own, also next to people of another group who came a moment ago
+local taken = {}
+local function ownTile(x, y, z)
+    local now, cell = getTimestamp(), getCell()
+    local function key(a, b) return math.floor(a) .. ":" .. math.floor(b) .. ":" .. z end
+    local from = cell:getGridSquare(math.floor(x), math.floor(y), z)
+    local nx, ny = x, y
+    for try = 1, 90 do
+        local at = taken[key(nx, ny)]
+        local free = not at or now - at > 10
+        if free and try > 1 and from then
+            local square = cell:getGridSquare(math.floor(nx), math.floor(ny), z)
+            free = square ~= nil and square:isFree(false) and (square:getRoom() == from:getRoom()
+                or try > 30 and from:getBuilding() ~= nil and square:getBuilding() == from:getBuilding())
+        end
+        if free then taken[key(nx, ny)] = now; return nx, ny end
+        local reach = 2 + math.floor(try / 12)         -- a full room: look further and further away
+        nx, ny = x + ZombRand(-reach, reach + 1), y + ZombRand(-reach, reach + 1)
+    end
+    return x, y
+end
+Events.EveryTenMinutes.Add(function()
+    local now = getTimestamp()
+    for k, at in pairs(taken) do if now - at > 10 then taken[k] = nil end end
+end)
+
 -- same arguments as before: cid, program, hostile, x, y, z, size and anything else the brain should know
 S.Clan = function(player, args)
     if not BWOLayer.ready then return end
     local options = BWOLayer.ClanPeople(args.cid)
     if not options then print("[BWO][WARN] nobody in group " .. tostring(args.cid)); return end
-    local touched, last, angry, taken = {}, nil, {}, {}
+    local touched, last, angry = {}, nil, {}
     local points = args.spawnPoints
     if not (args.x and args.y) and not (points and points[1]) then return end
     for i = 1, math.max(1, math.floor(args.size or 1)) do
@@ -179,14 +211,8 @@ S.Clan = function(player, args)
             personality = {alcoholic = ZombRand(50) == 0, smoker = ZombRand(4) == 0, compulsiveCleaner = ZombRand(90) == 0, comicsCollector = ZombRand(80) == 0,
                 gameCollector = ZombRand(220) == 0, hottieCollector = ZombRand(100) == 0, toyCollector = ZombRand(220) == 0, videoCollector = ZombRand(220) == 0, underwearCollector = ZombRand(150) == 0}}
         local x, y = at.x, at.y
-        -- everybody of a group gets a tile of their own
-        local tile, tries = math.floor(x) .. ":" .. math.floor(y), 0
-        while taken[tile] and tries < 20 do
-            tries = tries + 1
-            x, y = at.x + ZombRand(-2, 3), at.y + ZombRand(-2, 3)
-            tile = math.floor(x) .. ":" .. math.floor(y)
-        end
-        taken[tile] = true
+        x, y = ownTile(x, y, math.floor(at.z or 0))
+        brain.bornCoords.x, brain.bornCoords.y = x, y        -- after a restart they start here again, each on their own tile
         if create(id, brain, x, y, at.z, args.natural) then
             GetBanditClusterData(id)[id] = brain
             BWOLayer.known[id] = true
@@ -331,6 +357,21 @@ Events.OnClientCommand.Add(function(module, command, player, args)
     elseif command == "Stats" then BWOCrowd.Report(player:getUsername(), args.fps, args.cap); print("[BWO] player's game: " .. tostring(args.text)) end
 end)
 
+local REFILLED = {Walker = true, Runner = true, Postal = true, Janitor = true, Gardener = true, Vandal = true, Inhabitant = true, Survivor = true}
+-- who is made again after a restart; followers are kept by A-Life itself
+local function comesBack(brain)
+    local name = brain.program and brain.program.name
+    -- somebody who was angry goes back to what they did before
+    if brain.calmProgram and not brain.foe and (name == "Bandit" or name == "Active") then
+        name = brain.calmProgram
+        brain.program = {name = name, stage = "Prepare"}
+    end
+    if not name or brain.master or (brain.infection or 0) >= 100 then return false end        -- 100: already turning
+    if brain.cured or brain.permanent then return true end
+    local hours = BWOWeekServer.lifetime[name]
+    if hours and brain.born and getGameTime():getWorldAgeHours() - brain.born > hours then return false end
+    return not REFILLED[name]
+end
 local tick, tries = 0, 0
 Events.OnTick.Add(function()
     tick = tick + 1
@@ -343,11 +384,27 @@ Events.OnTick.Add(function()
                 -- after a restart: people without a brain leave, brains without a person are dropped
                 slowWrites()
                 local R = ProjectALife.ActorRegistry
+                -- A-Life only keeps people of a group in a save. Residents and guards are placed a single time, so they
+                -- are made again where they started; the streets and shops fill up by themselves.
+                local again, alone = {}, 0
                 for c = 0, BanditClusterCount - 1 do
-                    for id in pairs(BanditClusters[c]) do
-                        if R.peek("bwo:" .. id) then BWOLayer.known[id] = true elseif not BanditClusters[c][id].permanent then BanditClusters[c][id] = nil end
+                    for id, brain in pairs(BanditClusters[c]) do
+                        if R.peek("bwo:" .. id) then BWOLayer.known[id] = true
+                        else
+                            if brain.master then alone = alone + 1 end
+                            if not (brain.permanent and brain.master) then
+                                BanditClusters[c][id] = nil
+                                if comesBack(brain) then table.insert(again, brain) end
+                            end
+                        end
                     end
                 end
+                local back = 0
+                for _, brain in ipairs(again) do
+                    local fine, id = pcall(S.Restore, nil, brain)
+                    if fine and id then back = back + 1 elseif not fine then print("[BWO][ERR] person not made again: " .. tostring(id)) end
+                end
+                if #again + alone > 0 then print("[BWO] people made again after the restart: " .. back .. " of " .. #again .. ", followers A-Life did not keep: " .. alone) end
                 for _, actor in ipairs(R.list()) do
                     local id = BWOLayer.IdOfUid(actor.uid)
                     if id and not BWOLayer.known[id] then BWOLayer.leaving[id] = true end

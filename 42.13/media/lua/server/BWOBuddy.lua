@@ -31,7 +31,7 @@ end
 
 BWOBuddy.Unset = function(username)
     local old, id = each(function(b) return b.masterName == username end)
-    if old then old.buddy, old.down = false, false; BWOBuddy.Protect(id, false); sync(old); BWOFollowers.Settle(id) end
+    if old then old.buddy, old.down, old.kept = false, false, nil; BWOBuddy.Protect(id, false); sync(old); BWOFollowers.Settle(id) end
 end
 BWOBuddy.Set = function(username, id)
     local brain = brainOf(id)

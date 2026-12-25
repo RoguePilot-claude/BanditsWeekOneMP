@@ -36,9 +36,12 @@ Events.OnTick.Add(function()
     if ms > 60 and now - saidAt > 1000 and getPlayer() then
         saidAt = now
         local car, fresh = getPlayer():getVehicle(), BWOSquares and BWOSquares.waiting() or 0
-        print("[BWO] long frame " .. ms .. " ms, ours " .. BWOTime.all - oursBefore .. ", new people " .. came - cameBefore .. ", driving " .. tostring(car ~= nil and not car:isStopped()) .. ", squares waiting " .. fresh)
+        local parts = ""
+        for name, spent in pairs(BWOTime.frame) do if spent >= 3 then parts = parts .. " " .. name .. " " .. spent end end
+        print("[BWO] long frame " .. ms .. " ms, ours " .. BWOTime.all - oursBefore .. parts .. ", new people " .. came - cameBefore .. ", driving " .. tostring(car ~= nil and not car:isStopped()) .. ", squares waiting " .. fresh)
     end
     oursBefore, cameBefore = BWOTime.all, came
+    BWOTime.frame = {}
     if now - last < 30000 or not getPlayer() then return end
     local fps = last > 0 and math.floor(frames * 1000 / (now - last) + 0.5) or nil
     last, frames = now, 0
