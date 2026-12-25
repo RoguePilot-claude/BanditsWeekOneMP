@@ -1,3 +1,4 @@
+require "AAABWOSquares"
 BWOMap = BWOMap or {}
 
 local lightPairs             -- [name of a tile] = its old and new name
@@ -93,38 +94,44 @@ local addAttachment = function(square, attachmentList)
     -- print ("[BWO] Added " .. #attachmentList .. " attachments to square " .. square:getX() .. ", " .. square:getY() .. ", " .. square:getZ())
 end
 
+-- Thousands of squares load at once when somebody drives, so an ordinary one must cost next to nothing.
+local columns                -- the x of every square that gets something of ours
+local function findColumns()
+    columns = {}
+    for _, list in ipairs({BWOMap.map, BWOMap.att, BWOMap.fire}) do
+        for id in pairs(list) do columns[tonumber(string.match(id, "^(%d+)"))] = true end
+    end
+end
+
 local processSquare = function(square)
     if isClient() then return end
+    if not columns then findColumns() end
 
-    local map = BWOMap.map
-    local att = BWOMap.att
-    local fire = BWOMap.fire
-    local cell = square:getCell()
-
-    local x, y, z, md = square:getX(), square:getY(), square:getZ(), square:getModData()
-    if not md.BWO then md.BWO = {} end
-
-    local id = x .. "-" .. y .. "-" .. z
-
-    if not md.BWO.omod then
-         -- spawn map objects
+    local x = square:getX()
+    if columns[x] then
+        local id = x .. "-" .. square:getY() .. "-" .. square:getZ()
+        local map, att, fire = BWOMap.map, BWOMap.att, BWOMap.fire
         if map[id] then
             clearObjects(square)
             addObject(square, map[id])
-            BWOMap.map[id] = nil
+            map[id] = nil
         end
         if att[id] then
             clearAttachments(square)
             addAttachment(square, att[id])
-            BWOMap.att[id] = nil
+            att[id] = nil
         end
         if fire[id] then
             clearObjects(square)
             addFire(square, fire[id])
-            BWOMap.fire[id] = nil
+            fire[id] = nil
         end
     end
 
+    -- a traffic light never stands on a square with nothing but a floor
+    local objects = square:getObjects()
+    if objects:size() < 2 then return end
+    local cell, y, z = square:getCell(), nil, nil
     if not lightPairs then
         lightPairs = {}
         for old, new in pairs(BWOMap.trafficLights) do
@@ -132,7 +139,6 @@ local processSquare = function(square)
             lightPairs[new] = {[old] = new}
         end
     end
-    local objects = square:getObjects()
     for i=0, objects:size()-1 do
         local object = objects:get(i)
 
@@ -144,6 +150,7 @@ local processSquare = function(square)
             -- replace if needed and register
             for old, new in pairs(name and lightPairs[name] or NO_LIGHT) do
                 local register = false
+                y, z = square:getY(), square:getZ()
                 if name == old  then
                     if isClient() then
                         sledgeDestroy(object)
@@ -189,4 +196,4 @@ local processSquare = function(square)
     end
 end
 
-Events.LoadGridsquare.Add(processSquare)
+if not isClient() then BWOSquareLine.AddEvery(processSquare) end

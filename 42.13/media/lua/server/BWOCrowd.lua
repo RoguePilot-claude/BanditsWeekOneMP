@@ -5,20 +5,45 @@ require "BWOUtils"
 BWOCrowd = BWOCrowd or {}
 BWOCrowd.level = 0.75        -- share of the normal number of people
 
-local LOW, GOOD = 0.8, 0.95  -- share of the frames that this player's game could show
+local LOW, GOOD = 0.83, 0.95  -- share of the frames that this player's game could show
 local LEAST, MOST = 0.35, 1
 local UNSEEN = 50            -- tiles; only people this far from every player are taken away
 local PER_MINUTE = 6
 local reports, changedAt = {}, 0
+
+-- everybody near one player, whoever sent them: more than this and even a fast computer starts to stutter
+BWOCrowd.MOST_NEAR = 60
+BWOCrowd.Room = function(all, player)
+    local x, y, count = player:getX(), player:getY(), 0
+    for _, p in ipairs(all) do if BanditUtils.DistTo(p.x, p.y, x, y) < 70 then count = count + 1 end end
+    return BWOCrowd.MOST_NEAR - count
+end
+
+-- new people at a time: few while this player drives, the map around them is loading then
+local places = {}
+BWOCrowd.PerMinute = function(player, most)
+    local name, minute = player:getUsername(), getGameTime():getWorldAgeHours() * 60
+    local p = places[name]
+    if not p or minute - p.minute > 0.5 then       -- asked twice a minute, for the streets and for the houses
+        local far = p and minute - p.minute < 3 and BanditUtils.DistTo(p.x, p.y, player:getX(), player:getY()) or 0
+        p = {x = player:getX(), y = player:getY(), minute = minute, drives = player:getVehicle() ~= nil and far > 12}
+        places[name] = p
+    end
+    return p.drives and 2 or most
+end
 
 -- cap: the limit in this player's settings; somebody who chose 30 is not slow at 30
 BWOCrowd.Report = function(name, fps, cap)
     fps, cap = tonumber(fps), tonumber(cap) or 60
     if not name or not fps or fps < 1 or fps > 1000 then return end
     local share = fps / math.max(20, math.min(60, cap))
-    local old = reports[name]
-    -- one bad moment does not count, two in a row do
-    reports[name] = {fps = fps, share = share, low = share < LOW, twice = share < LOW and old ~= nil and old.low, at = getTimestamp()}
+    -- one bad moment does not count: the last three reports together, two are enough to begin with
+    local last = reports[name] and reports[name].last or {}
+    table.insert(last, share)
+    if #last > 3 then table.remove(last, 1) end
+    local sum = 0
+    for _, s in ipairs(last) do sum = sum + s end
+    reports[name] = {fps = fps, share = share, last = last, slow = #last >= 2 and sum / #last < LOW and share < GOOD, at = getTimestamp()}
 end
 
 BWOCrowd.Minute = function()
@@ -31,7 +56,7 @@ BWOCrowd.Minute = function()
     if not worst then return end
     changedAt = now
     local old = BWOCrowd.level
-    if worst.twice then BWOCrowd.level = math.max(LEAST, old - (worst.share < 0.5 and 0.15 or 0.08))
+    if worst.slow then BWOCrowd.level = math.max(LEAST, old - (worst.share < 0.5 and 0.15 or 0.08))
     elseif worst.share >= GOOD then BWOCrowd.level = math.min(MOST, old + 0.03) end
     if old ~= BWOCrowd.level then print("[BWO] crowd " .. math.floor(old * 100 + 0.5) .. "% -> " .. math.floor(BWOCrowd.level * 100 + 0.5) .. "%, lowest fps " .. worst.fps) end
 end

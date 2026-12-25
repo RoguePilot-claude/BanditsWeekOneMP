@@ -44,11 +44,11 @@ end
 
 -- street people that exist right now, and the zombie objects behind them
 BWOStreets.List = function()
-    local people = {}
-    for _, p in ipairs(BWOLayer.People()) do
+    local people, all = {}, BWOLayer.People()
+    for _, p in ipairs(all) do
         if p.brain.program and PROGRAMS[p.brain.program.name] then table.insert(people, p) end
     end
-    return people
+    return people, all
 end
 
 local function closest(players, x, y)
@@ -62,7 +62,7 @@ end
 BWOStreets.Update = function(wa)
     local players = BWOUtils.GetAllPlayers()
     if #players == 0 then return 0 end
-    local people = BWOStreets.List()
+    local people, all = BWOStreets.List()
 
     -- people nobody is near any more
     for i = #people, 1, -1 do
@@ -81,7 +81,7 @@ BWOStreets.Update = function(wa)
         for _, p in ipairs(people) do
             if BanditUtils.DistTo(p.x, p.y, px, py) < NEAR then count = count + 1 end
         end
-        local missing = math.min(BWOStreets.Target(player, wa) - count, MAX_PER_MINUTE)
+        local missing = math.min(BWOStreets.Target(player, wa) - count, BWOCrowd.PerMinute(player, MAX_PER_MINUTE), BWOCrowd.Room(all, player))
         if missing < 0 then BWOCrowd.Thin(people, players, player, -missing) end
         local tries = 0
         while missing > 0 and tries < 60 do
@@ -93,6 +93,7 @@ BWOStreets.Update = function(wa)
                 local cid, program = pick()
                 BanditServer.Spawner.Clan(player, {cid = cid, program = program, hostile = false, x = x, y = y, z = 0, size = 1, natural = true})
                 table.insert(people, {x = x, y = y})
+                table.insert(all, {x = x, y = y})
                 missing = missing - 1
                 spawned = spawned + 1
             end

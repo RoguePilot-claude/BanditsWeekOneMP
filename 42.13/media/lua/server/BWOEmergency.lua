@@ -203,6 +203,6 @@ local function onClientCommand(module, command, player, args)
 end
 
 if isServer() then
-    Events.OnTick.Add(onTick)
+    Events.OnTick.Add(BWOTime.Wrap("emergency", onTick))
     Events.OnClientCommand.Add(onClientCommand)
 end

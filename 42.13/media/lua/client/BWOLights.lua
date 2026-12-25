@@ -33,12 +33,12 @@ end
 
 -- A switch makes the game look again at the power of everything within 20 tiles, so only the lights
 -- near the player change, and never two in the same moment.
-local NEAR, PAUSE_MS = 45, 60
-local switchedAt = 0
+local NEAR, PAUSE_MS, LOOK_MS = 45, 60, 200
+local switchedAt, lookedAt = 0, 0
 local manageLights = function()
     if #BWOLights.tab == 0 then return end
     local nowMs, player = getTimestampMs(), getSpecificPlayer(0)
-    if not player or nowMs - switchedAt < PAUSE_MS then return end
+    if not player or nowMs - switchedAt < PAUSE_MS or nowMs - lookedAt < LOOK_MS then return end
     local px, py = player:getX(), player:getY()
     local gameTime = getGameTime()
     local worldAgeHours = gameTime:getWorldAgeHours()
@@ -62,6 +62,7 @@ local manageLights = function()
             end
         end
     end
+    lookedAt = nowMs        -- nothing to switch: look again a little later
 end
 
 Events.OnTick.Add(BWOTime.Wrap("lights", manageLights))

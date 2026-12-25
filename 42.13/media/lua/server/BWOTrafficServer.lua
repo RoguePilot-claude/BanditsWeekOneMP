@@ -168,4 +168,4 @@ local function onTick()
     end
 end
 
-if isServer() then Events.OnTick.Add(onTick) end
+if isServer() then Events.OnTick.Add(BWOTime.Wrap("traffic", onTick)) end

@@ -92,7 +92,7 @@ BWOInhabitants.Update = function(wa)
         for _, p in ipairs(mine) do
             if BanditUtils.DistTo(p.x, p.y, px, py) < NEAR then count = count + 1 end
         end
-        local missing = math.min(BWOInhabitants.Target(player, wa) - count, MAX_PER_MINUTE)
+        local missing = math.min(BWOInhabitants.Target(player, wa) - count, BWOCrowd.PerMinute(player, MAX_PER_MINUTE), BWOCrowd.Room(all, player))
         if missing < 0 then BWOCrowd.Thin(mine, players, player, -missing) end
 
         if missing > 0 then

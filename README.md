@@ -24,7 +24,7 @@ This fork is not made or endorsed by him.
 ## Trying it
 1. Subscribe to Project A-Life NPCs (Workshop ID 3803984183).
 2. Make a folder `WeekOneALife` in `Zomboid/mods/` and put the folders `42.13` and `common` from here into it.
-3. Do the same on the server and use `Mods=\ProjectALifeNPCs;\WeekOneALife` and `WorkshopItems=3803984183`.
+3. Do the same on the server and use `Mods=\ProjectALifeNPCs;\WeekOneALife` and `WorkshopItems=3803984183`. With Kentucky Cannabis: list it after `\WeekOneALife`, then the server stops much less while somebody drives.
 4. Keep the display option "3D ground items" on, or the traffic looks like flat icons.
 5. Everybody needs exactly the same version as the server. Do not turn on Bandits or the original Week One mods with it.
 

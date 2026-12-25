@@ -302,4 +302,4 @@ end
 Events.OnServerStarted.Remove(onServerStarted)
 Events.OnServerStarted.Add(onServerStarted)
 Events.OnTick.Remove(onTick)
-Events.OnTick.Add(onTick)
+Events.OnTick.Add(BWOTime.Wrap("week", onTick))

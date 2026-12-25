@@ -75,7 +75,7 @@ local function fill(text, player, bandit, brain)
         TEMPERATURE = function() return tostring(math.floor(getClimateManager():getTemperature())) end,
         INTRUSION = function()
             local room = bandit:getSquare() and bandit:getSquare():getRoom()
-            return room and BWORooms.IsIntrusion and BWORooms.IsIntrusion(room) and "NOT welcome" or "very welcome"
+            return room and BWOIntrusion.IsPrivate(room) and "NOT welcome" or "very welcome"
         end,
         MOOD = function() return (BWOTalk.topics[2][2](bandit, brain)) end,
         WEAPONS = function() return (BWOTalk.topics[6][2](bandit, brain)) end,

@@ -102,4 +102,4 @@ BWOHarm.Heal = function(id)
     return true
 end
 
-if isServer() then Events.OnTick.Add(onTick) end
+if isServer() then Events.OnTick.Add(BWOTime.Wrap("harm", onTick)) end

@@ -93,10 +93,67 @@ end
 
 -- A-Life gives nobody a body within about 43 tiles of a player, unless somebody asked for them right there.
 -- natural = true keeps that rule, for people who would otherwise appear in plain sight.
+-- A-Life saves its whole list of people for each new one. Here the save waits for the next round of A-Life or ours,
+-- so that a whole group costs one save.
+local savedAt = 0
+local function saveLater(what)
+    local R = ProjectALife.ActorRegistry
+    local held, free = R.held, R.freeWrites
+    R.hold(0)
+    local ok, actor, why = pcall(R.create, what)
+    R.held, R.freeWrites = held, free
+    if not ok then return nil, actor end
+    return actor, why
+end
+local function saveNow()
+    local R = ProjectALife.ActorRegistry
+    if not R or R.owed ~= true or R.held == true or getTimestampMs() - savedAt < 1000 then return end
+    savedAt = getTimestampMs()
+    if not R.release() then print("[BWO][WARN] A-Life could not save its people, trying again") end
+end
+if not isClient() then Events.OnTick.Add(BWOTime.Wrap("save", saveNow)) end
+
+-- Everything else that A-Life saves (a body given, a body taken away, up to ten times a second) waits as well: the
+-- list goes to the world's data every two seconds, and always at the end of A-Life's own save, also when the server stops.
+local WRITE_MS = 2000
+local function slowWrites()
+    local R, runtime = ProjectALife.ActorRegistry, ProjectALife.Runtime
+    local write = R.adapters.persist
+    if type(write) ~= "function" then return end
+    write = BWOTime.Wrap("savewrite", write)
+    local wroteAt, waiting = 0, false
+    local function writeNow()
+        wroteAt = getTimestampMs()
+        waiting = write(R.persistSnapshot(), true) ~= true
+        return not waiting
+    end
+    R.adapters.persist = function(snapshot, owned)
+        if getTimestampMs() - wroteAt < WRITE_MS then waiting = true; return true end
+        wroteAt, waiting = getTimestampMs(), false
+        return write(snapshot, owned)
+    end
+    for _, name in ipairs({"save", "flush"}) do
+        local before = runtime and runtime[name]
+        if type(before) == "function" then
+            runtime[name] = function(...)
+                local a, b, c = before(...)
+                if waiting then pcall(writeNow) end    -- last of all, so nothing that happened in there is missing
+                return a, b, c
+            end
+        end
+    end
+    Events.OnTick.Add(function()
+        if waiting and getTimestampMs() - wroteAt >= WRITE_MS then
+            local ok, err = pcall(writeNow)
+            if not ok then print("[BWO][ERR] saving the people: " .. tostring(err)) end
+        end
+    end)
+end
+
 local function create(id, brain, x, y, z, natural)
     local armed = brain.hostile or ARMED[brain.program.name]
     local uid, pos = "bwo:" .. id, {x = math.floor(x) + 0.5, y = math.floor(y) + 0.5, z = math.floor(z or 0)}
-    local actor, why = ProjectALife.ActorRegistry.create({uid = uid, operationId = uid, fingerprint = uid, profileId = "bwo_p" .. brain.n .. (armed and "" or "u"),
+    local actor, why = saveLater({uid = uid, operationId = uid, fingerprint = uid, profileId = "bwo_p" .. brain.n .. (armed and "" or "u"),
         factionId = brain.hostile and HOSTILE or FRIENDLY, worldPosition = pos, memory = {home = pos, spawnOrigin = pos, explicitSpawn = not natural or nil, moduleOverrides = {bwo = "on", bwo_down = "on"}}})
     if not actor then print("[BWO][ERR] person not made: " .. tostring(why)); return false end
     return true
@@ -107,7 +164,7 @@ S.Clan = function(player, args)
     if not BWOLayer.ready then return end
     local options = BWOLayer.ClanPeople(args.cid)
     if not options then print("[BWO][WARN] nobody in group " .. tostring(args.cid)); return end
-    local touched, last, angry = {}, nil, {}
+    local touched, last, angry, taken = {}, nil, {}, {}
     local points = args.spawnPoints
     if not (args.x and args.y) and not (points and points[1]) then return end
     for i = 1, math.max(1, math.floor(args.size or 1)) do
@@ -122,7 +179,14 @@ S.Clan = function(player, args)
             personality = {alcoholic = ZombRand(50) == 0, smoker = ZombRand(4) == 0, compulsiveCleaner = ZombRand(90) == 0, comicsCollector = ZombRand(80) == 0,
                 gameCollector = ZombRand(220) == 0, hottieCollector = ZombRand(100) == 0, toyCollector = ZombRand(220) == 0, videoCollector = ZombRand(220) == 0, underwearCollector = ZombRand(150) == 0}}
         local x, y = at.x, at.y
-        if i > 1 and not points then x, y = x + ZombRand(-2, 3), y + ZombRand(-2, 3) end
+        -- everybody of a group gets a tile of their own
+        local tile, tries = math.floor(x) .. ":" .. math.floor(y), 0
+        while taken[tile] and tries < 20 do
+            tries = tries + 1
+            x, y = at.x + ZombRand(-2, 3), at.y + ZombRand(-2, 3)
+            tile = math.floor(x) .. ":" .. math.floor(y)
+        end
+        taken[tile] = true
         if create(id, brain, x, y, at.z, args.natural) then
             GetBanditClusterData(id)[id] = brain
             BWOLayer.known[id] = true
@@ -164,10 +228,14 @@ function BWOLayer.Reconcile(c)
     end
 end
 local function sendAway()
+    local R = ProjectALife.ActorRegistry
+    local held, free = R.held, R.freeWrites
+    R.hold(0)                -- one save for everybody who leaves
     for id in pairs(BWOLayer.leaving) do
         local ok, gone = pcall(ProjectALife.SpawnService.retire, "bwo:" .. id, "bwo_left")
         if ok and gone then BWOLayer.leaving[id] = nil end
     end
+    R.held, R.freeWrites = held, free
 end
 
 -- everybody we have, with a body or still on the way
@@ -273,6 +341,7 @@ Events.OnTick.Add(function()
             if not ok then print("[BWO][ERR] people setup: " .. tostring(err)) end
             if BWOLayer.ready then
                 -- after a restart: people without a brain leave, brains without a person are dropped
+                slowWrites()
                 local R = ProjectALife.ActorRegistry
                 for c = 0, BanditClusterCount - 1 do
                     for id in pairs(BanditClusters[c]) do

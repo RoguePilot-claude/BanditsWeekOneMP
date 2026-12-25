@@ -330,10 +330,10 @@ Events.OnCreatePlayer.Remove(newPlayerManager)
 Events.OnCreatePlayer.Add(newPlayerManager)
 
 Events.EveryOneMinute.Remove(mainProcessor)
-Events.EveryOneMinute.Add(mainProcessor)
+Events.EveryOneMinute.Add(BWOTime.Wrap("events", mainProcessor))
 
 Events.OnTick.Remove(eventProcessor)
-Events.OnTick.Add(eventProcessor)
+Events.OnTick.Add(BWOTime.Wrap("events", eventProcessor))
 
 Events.OnClientCommand.Remove(onClientCommand)
 Events.OnClientCommand.Add(onClientCommand)

@@ -427,5 +427,5 @@ end
 if isServer() then
     Events.OnServerStarted.Add(install)
     Events.OnClientCommand.Add(onClientCommand)
-    Events.OnTick.Add(onTick)
+    Events.OnTick.Add(BWOTime.Wrap("story", onTick))
 end

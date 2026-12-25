@@ -36,6 +36,19 @@ local function pedestrian(baseWalk)
         end
         if BWOLayer.HealthShare(bandit) < 0.8 then walkType = "Limp" end
 
+        -- two people on one spot would take the same way from here on: the one with the higher number waits a moment,
+        -- but never while a car comes
+        local driver = getSpecificPlayer(0)
+        local car = driver and driver:getVehicle()
+        local danger = car and not car:isStopped() and BanditUtils.DistTo(car:getX(), car:getY(), bandit:getX(), bandit:getY()) < 25
+        if not danger and level < 3 and ZombRand(3) > 0 then
+            for other, o in pairs(BanditZombie.CacheLightB) do
+                if other < id and math.abs(o.z - bandit:getZ()) < 1 and BanditUtils.DistTo(o.x, o.y, bandit:getX(), bandit:getY()) < 0.8 then
+                    return go({{action = "Time", anim = "ShiftWeight", time = 150 + ZombRand(150)}})
+                end
+            end
+        end
+
         -- the crowd: long walks and long rests, nothing else
         if BWOWeek.Extra(brain) then
             if walkType == "Walk" and ZombRand(8) == 0 then return go({{action = "Time", anim = BanditUtils.Choice({"ShiftWeight", "ChewNails", "PullAtCollar"}), time = 500}}) end

@@ -131,5 +131,5 @@ end
 if isServer() then
     Events.EveryOneMinute.Add(onMinute)
     Events.OnClientCommand.Add(onClientCommand)
-    Events.OnTick.Add(BWOFollowers.Update)
+    Events.OnTick.Add(BWOTime.Wrap("followers", BWOFollowers.Update))
 end

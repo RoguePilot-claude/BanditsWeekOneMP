@@ -4,6 +4,7 @@ require "AABWOTime"
 local PER_TICK = 150
 local line, first, last = {}, 1, 0
 local lights
+BWOSquares = {waiting = function() return last - first + 1 end}
 
 local function look(square)
     local objects = square:getObjects()

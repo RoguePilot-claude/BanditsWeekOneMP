@@ -55,6 +55,8 @@ local function worker(name)
             if not plan or (not plan.x and plan.again < getTimestamp()) then
                 plan = search(bandit, name) or {again = getTimestamp() + 15 + ZombRand(10)}
                 plans[id] = plan
+                -- taken from now on, so that nobody else walks to the same one
+                if plan.x then done[plan.x .. "-" .. plan.y] = getTimestamp() + 120 end
             end
             if plan.x then
                 local dist = BanditUtils.DistTo(bandit:getX(), bandit:getY(), plan.x + 0.5, plan.y + 0.5)

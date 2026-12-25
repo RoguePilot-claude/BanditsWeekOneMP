@@ -297,13 +297,13 @@ BWOUtils.GetTransformTask = function(bandit, outfit, weapons)
         end
     end
     if weapons.primary then
-        if not brain.weapons.primary.name or brain.weapons.primary.name ~= weapons.primary.name then
+        if not brain.weapons.primary or not brain.weapons.primary.name or brain.weapons.primary.name ~= weapons.primary.name then
             brain.weapons.primary = weapons.primary
             changed = true
         end
     end
     if weapons.secondary then
-        if not brain.weapons.secondary.name or brain.weapons.secondary.name ~= weapons.secondary.name then
+        if not brain.weapons.secondary or not brain.weapons.secondary.name or brain.weapons.secondary.name ~= weapons.secondary.name then
             brain.weapons.secondary = weapons.secondary
             changed = true
         end
@@ -597,12 +597,9 @@ BWOUtils.GetTime = function()
     return math.floor(getGameTime():getWorldAgeHours() * 100000) -- multiply to increase resolution
 end
 
+local DAYS = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+local function daysInMonth(month) return DAYS[month] end
 BWOUtils.GetWorldAge = function()
-
-    local function daysInMonth(month)
-        local daysPerMonth = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
-        return daysPerMonth[month]
-    end
 
     local gametime = getGameTime()
     local startYear = gametime:getStartYear()
@@ -1148,9 +1145,7 @@ BWOUtils.FindVehicleSpawnPoint = function(px, py, dmin, dmax, fits)
 end
 
 BWOUtils.VehiclesAlarm = function(px, py, min, max)
-    local vehicles = getCell():getVehicles()
-    for i = 0, vehicles:size() - 1 do
-        local vehicle = vehicles:get(i)
+    for _, vehicle in ipairs(getCell():getVehicles():toArray()) do
         if vehicle and not vehicle:getDriver() and vehicle:hasAlarm() then
             local vx, vy = vehicle:getX(), vehicle:getY()
             local dist = BanditUtils.DistTo(px, py, vx, vy)

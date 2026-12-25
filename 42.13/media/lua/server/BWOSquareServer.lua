@@ -1,3 +1,4 @@
+require "AAABWOSquares"
 require "BWOAreas"
 
 local function getRandomWorkAreaId()
@@ -16,11 +17,22 @@ local function getRandomWorkAreaId()
     return BanditUtils.Choice(choices)
 end
 
+local slots                  -- [x][y] = true
 local function processSquare(square)
     if isClient() then return end
+    -- only a few squares are a place where a resident starts: look that up before anything else
+    if not slots then
+        slots = {}
+        for _, area in pairs(BWOAreas.areas) do
+            for _, slot in ipairs(area.spawnSlots or {}) do
+                slots[slot.x] = slots[slot.x] or {}
+                slots[slot.x][slot.y] = true
+            end
+        end
+    end
+    local column = slots[square:getX()]
+    if not column or not column[square:getY()] then return end
     if BWOUtils.GetWorldAge() >= 133 then return end -- everybody has turned by now
-
-    local test = BWOAreas.areas
 
     local area = BWOAreas.Find(square)
     if not area then return end
@@ -83,5 +95,4 @@ local function processSquare(square)
     end
 end
 
-Events.LoadGridsquare.Remove(processSquare)
-Events.LoadGridsquare.Add(processSquare)
+if not isClient() then BWOSquareLine.AddEvery(processSquare) end

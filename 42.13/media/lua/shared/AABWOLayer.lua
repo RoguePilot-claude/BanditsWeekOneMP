@@ -165,8 +165,25 @@ function BanditPlayerBase.GetBase() return nil end
 
 -- ---------- everybody near, refreshed twice a second ----------
 BanditZombie.Cache, BanditZombie.CacheLight, BanditZombie.CacheLightB, BanditZombie.CacheLightZ = {}, {}, {}, {}
+-- one person with two bodies, or two people who stay on the same tile: say so in the log
+local toldTwice, together = {}, {}
+local function twice(what, key, a, b)
+    local now = getTimestampMs()
+    if now - (toldTwice[key] or 0) < 10000 then return end
+    toldTwice[key] = now
+    local text = ""
+    for _, z in ipairs({a, b}) do
+        local data = z:getModData()
+        text = text .. " | " .. tostring(BWOLayer.UidOf(z)) .. " online " .. tostring(z:getOnlineID()) .. " generation " .. tostring(data.ProjectALifeGeneration)
+            .. (z:isFemale() and " female" or " male") .. " character " .. tostring((BanditBrain.Get(z) or {}).n)
+            .. " at " .. math.floor(z:getX() * 10) / 10 .. "," .. math.floor(z:getY() * 10) / 10 .. "," .. math.floor(z:getZ()) .. " moved here " .. tostring(BanditUtils.IsController(z))
+    end
+    print("[BWO][TWICE] " .. what .. text)
+end
+
 function BWOLayer.Scan()
     local all, light, ours, zeds = {}, {}, {}, {}
+    local tiles, still = {}, {}
     local list = getCell() and getCell():getZombieList()
     for i = 0, list and list:size() - 1 or -1 do
         local z = list:get(i)
@@ -174,11 +191,22 @@ function BWOLayer.Scan()
             local id = BanditUtils.GetCharacterID(z)
             local brain = id > 0 and GetBanditClusterData(id)[id] or nil
             local one = {id = id, x = z:getX(), y = z:getY(), z = z:getZ(), brain = brain}
+            if id > 0 and all[id] then twice("one person, two bodies", id, all[id], z) end
+            if brain and not all[id] then
+                local tile = math.floor(one.x) .. ":" .. math.floor(one.y) .. ":" .. math.floor(one.z)
+                local other = tiles[tile]
+                if other then
+                    local pair = other .. "+" .. id
+                    still[pair] = (together[pair] or 0) + 1
+                    if still[pair] >= 6 then twice("two people on one tile for 3 seconds", pair, all[other], z) end
+                else tiles[tile] = id end
+            end
             all[id], light[id] = z, one
             if brain then ours[id] = one elseif not z:getModData().ProjectALifeOwned then zeds[id] = one end
         end
     end
     BanditZombie.Cache, BanditZombie.CacheLight, BanditZombie.CacheLightB, BanditZombie.CacheLightZ = all, light, ours, zeds
+    together = still
 end
 function BanditZombie.GetInstanceById(id) return BanditZombie.Cache[id] end
 function BanditZombie.GetAll() return BanditZombie.CacheLight end

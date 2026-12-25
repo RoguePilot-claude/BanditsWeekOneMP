@@ -15,6 +15,7 @@ end)
 local last, frames = 0, 0
 local lastFrame, longest, over50, over100 = 0, 0, 0, 0
 local seen, came, went, drove = {}, 0, 0, false
+local oursBefore, cameBefore, saidAt = 0, 0, 0
 Events.OnTick.Add(function()
     local now = getTimestampMs()
     frames = frames + 1
@@ -31,6 +32,13 @@ Events.OnTick.Add(function()
         seen = around
         drove = drove or getPlayer() ~= nil and getPlayer():getVehicle() ~= nil
     end
+    -- a single long frame: was it us?
+    if ms > 60 and now - saidAt > 1000 and getPlayer() then
+        saidAt = now
+        local car, fresh = getPlayer():getVehicle(), BWOSquares and BWOSquares.waiting() or 0
+        print("[BWO] long frame " .. ms .. " ms, ours " .. BWOTime.all - oursBefore .. ", new people " .. came - cameBefore .. ", driving " .. tostring(car ~= nil and not car:isStopped()) .. ", squares waiting " .. fresh)
+    end
+    oursBefore, cameBefore = BWOTime.all, came
     if now - last < 30000 or not getPlayer() then return end
     local fps = last > 0 and math.floor(frames * 1000 / (now - last) + 0.5) or nil
     last, frames = now, 0
@@ -41,7 +49,7 @@ Events.OnTick.Add(function()
     local ok, more = pcall(function() return BWOSmooth.Text() end)
     if ok then text = text .. more end
     text = text .. " | came " .. came .. " went " .. went .. " driving " .. tostring(drove)
-    came, went, drove = 0, 0, false
+    came, went, drove, cameBefore = 0, 0, false, 0
     longest, over50, over100 = 0, 0, 0
     if BWOFakeVehicle then BWOFakeVehicle.drawn = 0 end
     print("[BWO] " .. text)
